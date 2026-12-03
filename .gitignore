@@ -10,3 +10,6 @@ out.txt
 # Binario lasciato da "go build ./..." nella root del modulo: artefatto
 # compilato, non deve mai finire in sourcecode/ (né in un commit).
 /NetworkToolkit
+
+# licenze raccolte a ogni build (scripts/raccogli-licenze.sh), mai nel sorgente
+internal/licenze/testi/raccolta/

@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"networktoolkit/internal/lingua"
 	"networktoolkit/internal/speedtest"
 )
 
@@ -32,6 +33,7 @@ func IsSpeedtestInvocation(args []string) bool {
 // processo non viene terminato (chiusura della finestra → la GUI uccide
 // questo processo, altrimenti continuerebbe a generare traffico a vuoto).
 func RunSpeedtestHeadless() int {
+	lingua.Imposta(leggiLingua())
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -50,7 +52,7 @@ func RunSpeedtestHeadless() int {
 
 	counters, err := speedtest.NewOSCounters()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "contatori di rete non disponibili:", err)
+		fmt.Fprintln(os.Stderr, tr("contatori di rete non disponibili:", "network counters not available:", "contadores de red no disponibles:"), err)
 		return 1
 	}
 
@@ -67,7 +69,7 @@ func RunSpeedtestHeadless() int {
 
 	if err := speedtest.Run(ctx, counters, out); err != nil {
 		close(out)
-		fmt.Fprintln(os.Stderr, "motore di misura interrotto:", err)
+		fmt.Fprintln(os.Stderr, tr("motore di misura interrotto:", "speed test engine stopped:", "el motor de medición se detuvo:"), err)
 		return 1
 	}
 	close(out)

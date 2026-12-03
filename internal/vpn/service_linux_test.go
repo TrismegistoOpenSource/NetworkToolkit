@@ -68,6 +68,12 @@ case "$1" in
     if [ "$1" = up ] && [ -f "$FAKE_DIR/stato/avviso" ]; then
       echo "Warning: see https://tailscale.com/s/avviso for details" >&2
     fi
+    if [ "$1" = up ] && [ -f "$FAKE_DIR/stato/muto" ]; then
+      # senza rete: niente indirizzo e il comando non finisce
+      /bin/sleep "$(/bin/cat "$FAKE_DIR/stato/muto")" &
+      echo $! > "$FAKE_DIR/stato/figlio.pid"
+      wait
+    fi
     if [ "$1" = up ] && [ -f "$FAKE_DIR/stato/login" ]; then
       echo "" >&2
       echo "To authenticate, visit:" >&2
@@ -130,6 +136,9 @@ func newFake(t *testing.T, withPkexec bool) *fakeEnv {
 	f.set(t, "ip", "198.51.100.1")
 	f.set(t, "ip.originale", "198.51.100.1")
 	t.Setenv("PATH", bin)
+	vecchio := pathRoot
+	pathRoot = bin // i comandi «da root» si cercano fra i finti, non in /usr/bin
+	t.Cleanup(func() { pathRoot = vecchio })
 	t.Setenv("FAKE_DIR", f.dir)
 	return f
 }
@@ -367,6 +376,31 @@ func TestTailscaleUpConLogin(t *testing.T) {
 	if !strings.Contains(f.console(), "Login completato") {
 		t.Errorf("console:\n%s", f.console())
 	}
+}
+
+func TestTailscaleUpSenzaRete(t *testing.T) {
+	// `tailscale up` che non scrive niente e non finisce: il tasto si libera dopo upWait
+	// (non dopo 10 minuti) e «Ferma» del servizio può partire.
+	old := upWait
+	upWait = 300 * time.Millisecond
+	defer func() { upWait = old }()
+	f := newFake(t, true)
+	f.set(t, "operatore", "1")
+	f.set(t, "muto", "30")
+	s := f.service(t, ScanDirs{})
+
+	t0 := time.Now()
+	res := s.TailscaleConnection("up")
+	if !res.OK || !res.Pending || res.AuthURL != "" {
+		t.Fatalf("%+v\n%s", res, f.console())
+	}
+	if time.Since(t0) > 3*time.Second {
+		t.Error("il tasto deve liberarsi dopo upWait")
+	}
+	if st := s.TailscaleState(); !st.UpPending {
+		t.Error("lo stato deve dire che il comando è in attesa")
+	}
+	s.Shutdown() // chiude il comando ancora in corso
 }
 
 func TestTailscaleUpAvvisoNonELogin(t *testing.T) {

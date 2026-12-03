@@ -50,23 +50,6 @@ func TestPersistsAcrossReopen(t *testing.T) {
 	}
 }
 
-func TestForget(t *testing.T) {
-	s, err := OpenAt(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = s.RememberOriginal("en5", "USB", "00:11:22:33:44:55")
-	if err := s.Forget("en5"); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := s.Original("en5"); ok {
-		t.Fatal("dopo Forget la scheda non deve più risultare")
-	}
-	if err := s.Forget("inesistente"); err != nil {
-		t.Fatalf("Forget su id assente non deve fallire: %v", err)
-	}
-}
-
 func TestBackupWrittenOnOverwrite(t *testing.T) {
 	dir := t.TempDir()
 	s, err := OpenAt(dir)
@@ -107,8 +90,8 @@ func TestCorruptFileDoesNotBlockOpen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("un file corrotto non deve impedire l'apertura: %v", err)
 	}
-	if ids := s.IDs(); len(ids) != 0 {
-		t.Fatalf("da un file corrotto si riparte vuoti, trovati %v", ids)
+	if _, ok := s.Original("eth0"); ok {
+		t.Fatal("da un file corrotto si riparte vuoti")
 	}
 	// Il file corrotto va conservato, non distrutto.
 	if _, err := os.Stat(filepath.Join(dir, fileName+".corrupt")); err != nil {

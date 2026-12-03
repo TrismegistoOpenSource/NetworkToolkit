@@ -11,12 +11,12 @@
 package changer
 
 import (
-	"errors"
 	"fmt"
 	"regexp"
 	"strings"
 	"time"
 
+	"networktoolkit/internal/lingua"
 	"networktoolkit/internal/macaddr"
 	"networktoolkit/internal/netif"
 )
@@ -24,10 +24,10 @@ import (
 // Errori tipizzati: distinguono le cause di fallimento perché la GUI mostri un
 // messaggio utile invece di un generico "non ha funzionato".
 var (
-	ErrNotSupported   = errors.New("operazione non supportata da questa scheda o driver")
-	ErrPermission     = errors.New("permessi insufficienti (servono privilegi di amministratore)")
-	ErrDriverRejected = errors.New("il driver ha rifiutato il MAC")
-	ErrVerifyFailed   = errors.New("il MAC non risulta cambiato dopo l'applicazione")
+	ErrNotSupported   = lingua.Errore{"operazione non supportata da questa scheda o driver", "operation not supported by this adapter or driver", "operación no admitida por este adaptador o controlador"}
+	ErrPermission     = lingua.Errore{"permessi insufficienti (servono privilegi di amministratore)", "insufficient permissions (administrator privileges are required)", "permisos insuficientes (se necesitan privilegios de administrador)"}
+	ErrDriverRejected = lingua.Errore{"il driver ha rifiutato il MAC", "the driver rejected the MAC", "el controlador rechazó la dirección MAC"}
+	ErrVerifyFailed   = lingua.Errore{"il MAC non risulta cambiato dopo l'applicazione", "the MAC does not appear changed after applying", "la dirección MAC no aparece cambiada tras aplicarla"}
 )
 
 const (
@@ -50,6 +50,8 @@ type Request struct {
 	Action     string   `json:"action"`
 	Persistent bool     `json:"persistent"` // solo per ActionSet
 	Targets    []Target `json:"targets"`
+	// Lingua della GUI (it, en, es): l'helper è un altro processo e scrive i suoi messaggi nella stessa lingua.
+	Lingua string `json:"lingua"`
 }
 
 // Result è l'esito per una singola scheda.
@@ -89,20 +91,20 @@ func Apply(req Request) Response {
 		// si valida tutto prima di toccare il sistema. Un ID con un a capo
 		// finirebbe, per esempio, dentro il file .link di systemd-networkd.
 		if err := validateTarget(req.Action, t); err != nil {
-			log.add("[%s] RIFIUTATO: %v", sanitizeForLog(t.Name), err)
+			log.add(lingua.T("[%s] RIFIUTATO: %v", "[%s] REJECTED: %v", "[%s] RECHAZADO: %v"), sanitizeForLog(t.Name), err)
 			resp.Results = append(resp.Results, Result{ID: t.ID, OK: false, Message: err.Error()})
 			continue
 		}
 		var opErr error
 		switch req.Action {
 		case ActionSet:
-			log.add("[%s] applico %s%s", t.Name, t.MAC, persistSuffix(req.Persistent))
+			log.add(lingua.T("[%s] applico %s%s", "[%s] applying %s%s", "[%s] aplico %s%s"), t.Name, t.MAC, persistSuffix(req.Persistent))
 			opErr = platformSet(t, req.Persistent, log)
 		case ActionReset:
-			log.add("[%s] ripristino il MAC di fabbrica", t.Name)
+			log.add(lingua.T("[%s] ripristino il MAC di fabbrica", "[%s] restoring the factory MAC", "[%s] restaurando la dirección MAC de fábrica"), t.Name)
 			opErr = platformReset(t, log)
 		default:
-			opErr = fmt.Errorf("azione sconosciuta %q", req.Action)
+			opErr = fmt.Errorf(lingua.T("azione sconosciuta %q", "unknown action %q", "acción desconocida %q"), req.Action)
 		}
 
 		res := Result{ID: t.ID}
@@ -113,19 +115,19 @@ func Apply(req Request) Response {
 		case opErr != nil:
 			res.OK = false
 			res.Message = opErr.Error()
-			log.add("[%s] ERRORE: %v", t.Name, opErr)
+			log.add(lingua.T("[%s] ERRORE: %v", "[%s] ERROR: %v", "[%s] ERROR: %v"), t.Name, opErr)
 		case readErr != nil:
 			res.OK = false
-			res.Message = "cambio inviato ma rilettura del MAC fallita: " + readErr.Error()
+			res.Message = lingua.T("cambio inviato ma rilettura del MAC fallita: ", "change sent but re-reading the MAC failed: ", "cambio enviado, pero la relectura de la dirección MAC falló: ") + readErr.Error()
 			log.add("[%s] %s", t.Name, res.Message)
 		case req.Action == ActionSet && !macEqual(cur, t.MAC):
 			res.OK = false
-			res.Message = fmt.Sprintf("%v: atteso %s, letto %s", ErrVerifyFailed, t.MAC, cur)
-			log.add("[%s] VERIFICA FALLITA: %s", t.Name, res.Message)
+			res.Message = fmt.Sprintf(lingua.T("%v: atteso %s, letto %s", "%v: expected %s, read %s", "%v: se esperaba %s, se leyó %s"), ErrVerifyFailed, t.MAC, cur)
+			log.add(lingua.T("[%s] VERIFICA FALLITA: %s", "[%s] VERIFICATION FAILED: %s", "[%s] VERIFICACIÓN FALLIDA: %s"), t.Name, res.Message)
 		default:
 			res.OK = true
 			res.Message = "ok"
-			log.add("[%s] OK — MAC attuale %s", t.Name, cur)
+			log.add(lingua.T("[%s] OK — MAC attuale %s", "[%s] OK — current MAC %s", "[%s] OK — dirección MAC actual %s"), t.Name, cur)
 		}
 		resp.Results = append(resp.Results, res)
 	}
@@ -139,17 +141,17 @@ func Apply(req Request) Response {
 var idPattern = regexp.MustCompile(`^[A-Za-z0-9{}][A-Za-z0-9{}._:@-]{0,63}$`)
 
 // ErrInvalidRequest: la richiesta all'helper non è ben formata.
-var ErrInvalidRequest = errors.New("richiesta non valida")
+var ErrInvalidRequest = lingua.Errore{"richiesta non valida", "invalid request", "solicitud no válida"}
 
 func validateTarget(action string, t Target) error {
 	if action != ActionSet && action != ActionReset {
-		return fmt.Errorf("%w: azione sconosciuta %q", ErrInvalidRequest, action)
+		return fmt.Errorf(lingua.T("%w: azione sconosciuta %q", "%w: unknown action %q", "%w: acción desconocida %q"), ErrInvalidRequest, action)
 	}
 	if !idPattern.MatchString(t.ID) {
-		return fmt.Errorf("%w: identificatore di scheda %q", ErrInvalidRequest, t.ID)
+		return fmt.Errorf(lingua.T("%w: identificatore di scheda %q", "%w: adapter identifier %q", "%w: identificador de adaptador %q"), ErrInvalidRequest, t.ID)
 	}
 	if t.Kind != netif.KindWiFi && t.Kind != netif.KindEthernet {
-		return fmt.Errorf("%w: tipo di scheda %q", ErrInvalidRequest, t.Kind)
+		return fmt.Errorf(lingua.T("%w: tipo di scheda %q", "%w: adapter type %q", "%w: tipo de adaptador %q"), ErrInvalidRequest, t.Kind)
 	}
 	// Per il ripristino il MAC può mancare (si legge quello permanente), ma
 	// se c'è deve essere un MAC.
@@ -159,7 +161,7 @@ func validateTarget(action string, t Target) error {
 			return err
 		}
 	case t.MAC != "" && macaddr.Normalize(t.MAC) == "":
-		return fmt.Errorf("%w: MAC di fabbrica %q", ErrInvalidRequest, t.MAC)
+		return fmt.Errorf(lingua.T("%w: MAC di fabbrica %q", "%w: factory MAC %q", "%w: dirección MAC de fábrica %q"), ErrInvalidRequest, t.MAC)
 	}
 	return nil
 }
@@ -176,9 +178,9 @@ func sanitizeForLog(s string) string {
 
 func persistSuffix(p bool) string {
 	if p {
-		return " (permanente)"
+		return lingua.T(" (permanente)", " (permanent)", " (permanente)")
 	}
-	return " (temporaneo)"
+	return lingua.T(" (temporaneo)", " (temporary)", " (temporal)")
 }
 
 func macEqual(a, b string) bool {
@@ -201,7 +203,7 @@ func readCurrentMAC(id string) (string, error) {
 					return it.CurrentMAC, nil
 				}
 			}
-			lastErr = fmt.Errorf("scheda %q non più presente nell'elenco", id)
+			lastErr = fmt.Errorf(lingua.T("scheda %q non più presente nell'elenco", "adapter %q is no longer in the list", "el adaptador %q ya no está en la lista"), id)
 		}
 		time.Sleep(400 * time.Millisecond)
 	}

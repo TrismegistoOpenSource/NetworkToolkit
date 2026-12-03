@@ -19,7 +19,7 @@
         <!-- ===== Menù dei toolkit (sinistra, layout Aurora) ===== -->
         <aside class="sidebar">
             <h1 class="logo">NETWORK<span>TOOLKIT</span></h1>
-            <span class="version-badge" id="version-badge"></span>
+            <button class="version-badge" id="version-badge" type="button" title="Licenze e avvisi legali" data-title-en="Licenses and legal notices" data-title-es="Licencias y avisos legales"></button>
             <span class="integrity" id="integrity" hidden></span>
             <nav>
                 <button class="nav-btn active" data-target="mac-view">
@@ -27,7 +27,7 @@
                         <rect x="2" y="7" width="20" height="10" rx="2"/>
                         <path d="M6 11h.01M10 11h.01M14 11h.01M18 11h.01M6 14h8"/>
                     </svg>
-                    MAC Address
+                    <span>MAC Address</span>
                 </button>
                 <button class="nav-btn" data-target="speed-view">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -35,7 +35,7 @@
                         <path d="M12 14.5 16 9"/>
                         <circle cx="12" cy="15.5" r="1.6"/>
                     </svg>
-                    Velocità
+                    <span data-en="Speed" data-es="Velocidad">Velocità</span>
                 </button>
                 <!-- Solo Linux: compaiono se il backend li dichiara disponibili. -->
                 <button class="nav-btn" data-target="tailscale-view" id="nav-tailscale" hidden>
@@ -43,7 +43,7 @@
                         <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
                         <circle cx="12" cy="5" r="2"/><circle cx="12" cy="19" r="2"/>
                     </svg>
-                    Tailscale
+                    <span>Tailscale</span>
                 </button>
                 <button class="nav-btn" data-target="openvpn-view" id="nav-openvpn" hidden>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -51,21 +51,22 @@
                         <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
                         <circle cx="12" cy="16" r="1.4"/>
                     </svg>
-                    OpenVPN
+                    <span>OpenVPN</span>
                 </button>
                 <!-- Altri toolkit troveranno posto qui: la struttura è già pronta. -->
             </nav>
             <div class="sidebar-footer">
-                <button id="theme-toggle" class="toggle-btn theme-btn" title="Cambia tema chiaro/scuro">
+                <button id="theme-toggle" class="toggle-btn theme-btn" title="Cambia tema chiaro/scuro" data-title-en="Switch light/dark theme" data-title-es="Cambiar tema claro/oscuro">
                     <span class="theme-icon icon-moon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                     </span>
                     <span class="theme-icon icon-sun" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
                     </span>
-                    <span class="theme-label label-dark">Tema scuro</span>
-                    <span class="theme-label label-light">Tema chiaro</span>
+                    <span class="theme-label label-dark" data-en="Dark" data-es="Oscuro">Scuro</span>
+                    <span class="theme-label label-light" data-en="Light" data-es="Claro">Chiaro</span>
                 </button>
+                <button id="lang-btn" class="toggle-btn lang-btn" type="button" title="Lingua · Language · Idioma">IT</button>
             </div>
         </aside>
 
@@ -74,38 +75,38 @@
             <section id="mac-view" class="view active">
                 <header class="view-header">
                     <h2>MAC ADDRESS</h2>
-                    <p>Cambia l'indirizzo hardware della scheda di rete con un clic</p>
+                    <p data-en="Change the MAC address of your network adapters" data-es="Cambia la dirección MAC de tus adaptadores de red">Cambia l'indirizzo MAC delle schede di rete</p>
                 </header>
 
                 <div class="mac-grid">
                     <!-- Schede di rete -->
                     <div class="card iface-card">
                         <div class="card-header">
-                            <h3>Schede di rete</h3>
-                            <button class="btn-ghost" id="refresh-btn" title="Rileggi le schede">Aggiorna</button>
+                            <h3 data-en="Network adapters" data-es="Adaptadores de red">Schede di rete</h3>
+                            <button class="btn-ghost" id="refresh-btn" title="Rileggi le schede" data-title-en="Read the adapters again" data-title-es="Leer de nuevo los adaptadores" data-en="Refresh" data-es="Actualizar">Aggiorna</button>
                         </div>
-                        <p class="hint" id="iface-hint">La scheda attiva è già selezionata. Puoi sceglierne una o più.</p>
+                        <p class="hint" id="iface-hint" data-en="Choose one or more. The adapter in use is already chosen." data-es="Elige uno o más. El adaptador en uso ya está elegido.">Scegli una o più schede. Quella in uso è già scelta.</p>
                         <ul id="iface-list" class="iface-list"></ul>
                     </div>
 
                     <!-- Azioni -->
                     <div class="card actions-card">
                         <div class="actions-block">
-                            <span class="actions-title">Switcha MAC</span>
-                            <p class="hint">Genera un indirizzo casuale valido e lo applica alle schede selezionate. Ogni clic produce un MAC nuovo.</p>
+                            <span class="actions-title" data-en="Change MAC" data-es="Cambiar MAC">Cambia MAC</span>
+                            <p class="hint" data-en="Makes a valid random address. Every click makes a new one." data-es="Crea una dirección aleatoria válida. Cada clic crea una nueva.">Crea un indirizzo casuale valido. Ogni clic ne crea uno nuovo.</p>
                             <button class="btn-primary alt" id="switch-temp-btn">
-                                Switcha — temporaneo
-                                <small>si perde al riavvio</small>
+                                <span data-en="Change MAC" data-es="Cambiar MAC">Cambia MAC</span>
+                                <small data-en="until restart" data-es="hasta reiniciar">fino al riavvio</small>
                             </button>
                             <button class="btn-primary" id="switch-perm-btn">
-                                Switcha — permanente
-                                <small>resta dopo il riavvio</small>
+                                <span data-en="Change MAC" data-es="Cambiar MAC">Cambia MAC</span>
+                                <small data-en="permanent" data-es="permanente">permanente</small>
                             </button>
                         </div>
                         <div class="actions-block">
-                            <span class="actions-title">Ripristina</span>
-                            <p class="hint">Riporta le schede selezionate al MAC di fabbrica e rimuove la persistenza.</p>
-                            <button class="btn-secondary" id="reset-btn">Ripristina originale</button>
+                            <span class="actions-title" data-en="Restore" data-es="Restaurar">Ripristina</span>
+                            <p class="hint" data-en="Puts the factory MAC back on the chosen adapters." data-es="Devuelve la MAC de fábrica a los adaptadores elegidos.">Rimette il MAC di fabbrica sulle schede scelte.</p>
+                            <button class="btn-secondary" id="reset-btn" data-en="Restore original" data-es="Restaurar original">Ripristina originale</button>
                         </div>
                         <p class="os-note" id="os-note"></p>
                     </div>
@@ -115,7 +116,7 @@
                 <div class="card console-card">
                     <div class="card-header">
                         <h3>Console</h3>
-                        <button class="btn-ghost" id="clear-console-btn">Pulisci</button>
+                        <button class="btn-ghost" id="clear-console-btn" data-en="Clear" data-es="Borrar">Pulisci</button>
                     </div>
                     <pre id="console" class="console" aria-live="polite"></pre>
                 </div>
@@ -124,29 +125,29 @@
             <!-- ===== Toolkit: velocità della connessione ===== -->
             <section id="speed-view" class="view">
                 <header class="view-header">
-                    <h2>VELOCITÀ</h2>
-                    <p>Misura la banda reale leggendo i contatori della scheda di rete</p>
+                    <h2 data-en="SPEED" data-es="VELOCIDAD">VELOCITÀ</h2>
+                    <p data-en="Measures the real speed from the adapter counters" data-es="Mide la velocidad real con los contadores del adaptador">Misura la velocità vera con i contatori della scheda</p>
                 </header>
 
                 <div class="gauge-grid">
                     <div class="card gauge-card">
-                        <span class="gauge-title">DOWNLOAD</span>
+                        <span class="gauge-title" data-en="DOWNLOAD" data-es="DESCARGA">DOWNLOAD</span>
                         <div class="gauge" id="gauge-down"></div>
                     </div>
                     <div class="card gauge-card">
-                        <span class="gauge-title">UPLOAD</span>
+                        <span class="gauge-title" data-en="UPLOAD" data-es="SUBIDA">UPLOAD</span>
                         <div class="gauge" id="gauge-up"></div>
                     </div>
                 </div>
 
                 <div class="card speed-bar">
-                    <button class="btn-primary" id="speed-toggle-btn">Avvia test</button>
+                    <button class="btn-primary" id="speed-toggle-btn" data-en="Start test" data-es="Iniciar prueba">Avvia test</button>
                     <div class="speed-info">
-                        <span class="speed-status" id="speed-status">Pronto.</span>
+                        <span class="speed-status" id="speed-status" data-en="Ready." data-es="Listo.">Pronto.</span>
                         <span class="speed-note">
-                            Il test scarica e carica dati da <code>speed.cloudflare.com</code> e misura
-                            i byte che passano davvero dalla scheda: il numero comprende anche il
-                            traffico di fondo del computer.
+                            <span data-en="The test downloads and uploads data from" data-es="La prueba descarga y sube datos de">Il test scarica e carica dati da</span>
+                            <code>speed.cloudflare.com</code>.
+                            <span data-en="The number also includes the background traffic of the computer." data-es="El número incluye también el tráfico de fondo del equipo.">Il numero comprende anche il traffico di fondo del computer.</span>
                         </span>
                     </div>
                 </div>
@@ -155,14 +156,14 @@
             <section id="tailscale-view" class="view">
                 <header class="view-header">
                     <h2>TAILSCALE</h2>
-                    <p>Servizio, connessione e macchine della rete Tailscale</p>
+                    <p data-en="Service, connection and machines of the Tailscale network" data-es="Servicio, conexión y máquinas de la red Tailscale">Servizio, connessione e macchine della rete</p>
                 </header>
 
                 <div class="card notice" id="ts-notice" hidden>
                     <p id="ts-notice-text"></p>
                     <div class="cmd-line" id="ts-notice-cmd-wrap" hidden>
                         <code id="ts-notice-cmd"></code>
-                        <button class="btn-ghost" id="ts-notice-copy">Copia</button>
+                        <button class="btn-ghost" id="ts-notice-copy" data-en="Copy" data-es="Copiar">Copia</button>
                     </div>
                 </div>
 
@@ -171,43 +172,43 @@
                         <div class="vpn-head">
                             <span class="led" id="ts-svc-led"></span>
                             <div class="vpn-head-text">
-                                <span class="actions-title">Servizio</span>
+                                <span class="actions-title" data-en="Service" data-es="Servicio">Servizio</span>
                                 <span class="vpn-state" id="ts-svc-state">—</span>
                             </div>
                         </div>
-                        <p class="hint">Il demone <code>tailscaled</code>, gestito da systemd. Chiede la password.</p>
+                        <p class="hint"><code>tailscaled</code> <span data-en="(systemd service). Asks for your password." data-es="(servicio de systemd). Pide la contraseña.">(servizio systemd). Chiede la password.</span></p>
                         <div class="btn-row">
-                            <button class="btn-primary" id="ts-svc-start">Avvia</button>
-                            <button class="btn-secondary" id="ts-svc-stop">Ferma</button>
+                            <button class="btn-primary" id="ts-svc-start" data-en="Start" data-es="Iniciar">Avvia</button>
+                            <button class="btn-secondary" id="ts-svc-stop" data-en="Stop" data-es="Detener">Ferma</button>
                         </div>
                         <button class="switch-row" id="ts-svc-boot" role="switch" aria-checked="false">
                             <span class="switch"><span class="knob"></span></span>
-                            <span>All'avvio del sistema</span>
+                            <span data-en="At system start" data-es="Al iniciar el sistema">All'avvio del sistema</span>
                         </button>
-                        <p class="os-note">Tailscale ricorda l'ultimo <code>up</code> o <code>down</code>: con il servizio abilitato all'avvio e l'ultimo stato «connesso», la connessione riparte da sola al riavvio.</p>
+                        <p class="os-note" data-en="With the service at start and the last state «connected», Tailscale reconnects by itself." data-es="Con el servicio al iniciar y el último estado «conectado», Tailscale se reconecta solo.">Con il servizio all'avvio e l'ultimo stato «connesso», Tailscale si riconnette da solo.</p>
                     </div>
 
                     <div class="card vpn-card">
                         <div class="vpn-head">
                             <span class="led" id="ts-conn-led"></span>
                             <div class="vpn-head-text">
-                                <span class="actions-title">Connessione</span>
+                                <span class="actions-title" data-en="Connection" data-es="Conexión">Connessione</span>
                                 <span class="vpn-state" id="ts-conn-state">—</span>
                             </div>
                         </div>
-                        <p class="hint"><code>tailscale up</code> e <code>tailscale down</code>. Senza password se sei operatore di Tailscale, altrimenti la chiede.</p>
+                        <p class="hint"><code>tailscale up</code> / <code>tailscale down</code>. <span data-en="The password is needed only if you are not a Tailscale operator." data-es="La contraseña solo hace falta si no eres operador de Tailscale.">La password serve solo se non sei operatore di Tailscale.</span></p>
                         <div class="btn-row">
-                            <button class="btn-primary" id="ts-up">Connetti</button>
-                            <button class="btn-secondary" id="ts-down">Disconnetti</button>
+                            <button class="btn-primary" id="ts-up" data-en="Connect" data-es="Conectar">Connetti</button>
+                            <button class="btn-secondary" id="ts-down" data-en="Disconnect" data-es="Desconectar">Disconnetti</button>
                         </div>
-                        <button class="btn-ghost login-link" id="ts-login" hidden>Apri la pagina di login</button>
+                        <button class="btn-ghost login-link" id="ts-login" hidden data-en="Open the login page" data-es="Abrir la página de inicio de sesión">Apri la pagina di login</button>
                         <ul class="health" id="ts-health"></ul>
                     </div>
                 </div>
 
                 <div class="card">
                     <div class="card-header">
-                        <h3>Macchine della rete</h3>
+                        <h3 data-en="Machines in the network" data-es="Máquinas de la red">Macchine della rete</h3>
                         <span class="hint inline" id="ts-peers-count"></span>
                     </div>
                     <ul class="peer-list" id="ts-peers"></ul>
@@ -216,8 +217,8 @@
                 <div class="card console-card">
                     <div class="card-header">
                         <h3>Console</h3>
-                        <button class="btn-ghost" data-copy-console="ts-console">Copia</button>
-                        <button class="btn-ghost" data-clear-console="ts-console">Svuota</button>
+                        <button class="btn-ghost" data-copy-console="ts-console" data-en="Copy" data-es="Copiar">Copia</button>
+                        <button class="btn-ghost" data-clear-console="ts-console" data-en="Clear" data-es="Borrar">Svuota</button>
                     </div>
                     <pre id="ts-console" class="console" aria-live="polite"></pre>
                 </div>
@@ -227,14 +228,14 @@
             <section id="openvpn-view" class="view">
                 <header class="view-header">
                     <h2>OPENVPN</h2>
-                    <p>Accendi e spegni i tunnel configurati nel sistema</p>
+                    <p data-en="Turn the tunnels of the system on and off" data-es="Enciende y apaga los túneles del sistema">Accendi e spegni i tunnel del sistema</p>
                 </header>
 
                 <div class="card notice" id="ov-notice" hidden>
                     <p id="ov-notice-text"></p>
                     <div class="cmd-line" id="ov-notice-cmd-wrap" hidden>
                         <code id="ov-notice-cmd"></code>
-                        <button class="btn-ghost" id="ov-notice-copy">Copia</button>
+                        <button class="btn-ghost" id="ov-notice-copy" data-en="Copy" data-es="Copiar">Copia</button>
                     </div>
                 </div>
 
@@ -243,46 +244,46 @@
                         <div class="vpn-head">
                             <span class="led" id="ov-led"></span>
                             <div class="vpn-head-text">
-                                <span class="actions-title">Tunnel</span>
+                                <span class="actions-title" data-en="Tunnel" data-es="Túnel">Tunnel</span>
                                 <span class="vpn-state" id="ov-state">—</span>
                             </div>
-                            <button class="btn-ghost" id="ov-refresh" title="Rileggi i tunnel">Aggiorna</button>
+                            <button class="btn-ghost" id="ov-refresh" title="Rileggi i tunnel" data-title-en="Read the tunnels again" data-title-es="Leer de nuevo los túneles" data-en="Refresh" data-es="Actualizar">Aggiorna</button>
                         </div>
                         <div id="ov-picker"></div>
                         <div class="btn-row">
-                            <button class="btn-primary" id="ov-start">Accendi</button>
-                            <button class="btn-secondary" id="ov-stop">Spegni</button>
+                            <button class="btn-primary" id="ov-start" data-en="Turn on" data-es="Encender">Accendi</button>
+                            <button class="btn-secondary" id="ov-stop" data-en="Turn off" data-es="Apagar">Spegni</button>
                         </div>
                         <button class="switch-row" id="ov-boot" role="switch" aria-checked="false">
                             <span class="switch"><span class="knob"></span></span>
-                            <span>All'avvio del sistema</span>
+                            <span data-en="At system start" data-es="Al iniciar el sistema">All'avvio del sistema</span>
                         </button>
-                        <p class="os-note">Ogni tunnel è un servizio systemd: accenderlo vuol dire avviare <code id="ov-unit">openvpn-client@…</code>. Chiede la password.</p>
+                        <p class="os-note"><span data-en="Turning on a tunnel starts" data-es="Encender un túnel inicia">Accendere un tunnel avvia</span> <code id="ov-unit">openvpn-client@…</code>. <span data-en="Asks for your password." data-es="Pide la contraseña.">Chiede la password.</span></p>
                         <ul class="notes" id="ov-notes"></ul>
-                        <button class="btn-ghost" id="ov-search-root" hidden>Cerca con privilegi</button>
+                        <button class="btn-ghost" id="ov-search-root" hidden data-en="Search with privileges" data-es="Buscar con privilegios">Cerca con privilegi</button>
                     </div>
 
                     <div class="card vpn-card">
                         <div class="vpn-head">
                             <div class="vpn-head-text">
-                                <span class="actions-title">IP pubblico</span>
-                                <span class="hint inline">da <code>www.cloudflare.com/cdn-cgi/trace</code></span>
+                                <span class="actions-title" data-en="Public IP" data-es="IP pública">IP pubblico</span>
+                                <span class="hint inline"><span data-en="from" data-es="de">da</span> <code>www.cloudflare.com/cdn-cgi/trace</code></span>
                             </div>
                         </div>
                         <dl class="ip-table">
-                            <dt>Prima</dt><dd id="ov-ip-before">—</dd>
-                            <dt>Dopo</dt><dd id="ov-ip-after">—</dd>
+                            <dt data-en="Before" data-es="Antes">Prima</dt><dd id="ov-ip-before">—</dd>
+                            <dt data-en="After" data-es="Después">Dopo</dt><dd id="ov-ip-after">—</dd>
                         </dl>
-                        <p class="hint">Si legge da solo prima e dopo ogni accensione e spegnimento: se non cambia, il traffico verso Internet non passa dal tunnel.</p>
-                        <button class="btn-secondary" id="ov-ip-now">Controlla adesso</button>
+                        <p class="hint" data-en="Read before and after every turn on and off. If it does not change, the traffic does not go through the tunnel." data-es="Se lee antes y después de cada encendido y apagado. Si no cambia, el tráfico no pasa por el túnel.">Si legge prima e dopo ogni accensione e spegnimento. Se non cambia, il traffico non passa dal tunnel.</p>
+                        <button class="btn-secondary" id="ov-ip-now" data-en="Check now" data-es="Comprobar ahora">Controlla adesso</button>
                     </div>
                 </div>
 
                 <div class="card console-card">
                     <div class="card-header">
                         <h3>Console</h3>
-                        <button class="btn-ghost" data-copy-console="ov-console">Copia</button>
-                        <button class="btn-ghost" data-clear-console="ov-console">Svuota</button>
+                        <button class="btn-ghost" data-copy-console="ov-console" data-en="Copy" data-es="Copiar">Copia</button>
+                        <button class="btn-ghost" data-clear-console="ov-console" data-en="Clear" data-es="Borrar">Svuota</button>
                     </div>
                     <pre id="ov-console" class="console" aria-live="polite"></pre>
                 </div>
@@ -290,6 +291,23 @@
         </main>
     </div>
     <div id="toast"></div>
+
+    <!-- Finestra licenze (clic sul numero di versione) -->
+    <div class="modal-overlay" id="lic-modal" hidden>
+        <div class="modal licenze-modal" role="dialog" aria-modal="true" aria-labelledby="lic-titolo">
+            <h2 id="lic-titolo"></h2>
+            <p class="lic-nota" id="lic-nota"></p>
+            <div class="lic-elenco" id="lic-elenco"></div>
+            <div id="lic-lettura" hidden>
+                <button class="btn-ghost" id="lic-indietro" type="button" data-en="← Back" data-es="← Atrás">← Indietro</button>
+                <h3 id="lic-voce"></h3>
+                <pre class="lic-testo" id="lic-testo"></pre>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="lic-chiudi" type="button" data-en="Close" data-es="Cerrar">Chiudi</button>
+            </div>
+        </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

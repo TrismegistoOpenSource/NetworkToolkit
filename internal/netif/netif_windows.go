@@ -23,24 +23,11 @@ import (
 // PhysicalAddress è quella corrente); lo fornisce il MAC salvato alla prima
 // modifica, sovrapposto a monte da chi chiama.
 func List() ([]Interface, error) {
-	const flags = windows.GAA_FLAG_SKIP_ANYCAST |
-		windows.GAA_FLAG_SKIP_MULTICAST |
-		windows.GAA_FLAG_SKIP_DNS_SERVER
-
-	var size uint32
-	// Prima chiamata a vuoto per sapere quanti byte servono.
-	err := windows.GetAdaptersAddresses(windows.AF_UNSPEC, flags, 0, nil, &size)
-	if err != nil && err != windows.ERROR_BUFFER_OVERFLOW {
+	buf, addr, err := adapters()
+	if err != nil || addr == nil {
 		return nil, err
 	}
-	if size == 0 {
-		return nil, nil
-	}
-	buf := make([]byte, size)
-	addr := (*windows.IpAdapterAddresses)(unsafe.Pointer(&buf[0]))
-	if err := windows.GetAdaptersAddresses(windows.AF_UNSPEC, flags, 0, addr, &size); err != nil {
-		return nil, err
-	}
+	_ = buf // tiene vivo il buffer su cui puntano le schede
 
 	var out []Interface
 	for a := addr; a != nil; a = a.Next {
@@ -92,4 +79,34 @@ func net6(b []byte) string {
 		s = append(s, hexdig[x>>4], hexdig[x&0x0f])
 	}
 	return string(s)
+}
+
+// adapters legge l'elenco delle schede (GetAdaptersAddresses). Se fra le due chiamate compare una scheda, il buffer
+// è troppo piccolo (ERROR_BUFFER_OVERFLOW): si riprova, al massimo tre volte. Il buffer va tenuto vivo finché si usano le schede.
+func adapters() ([]byte, *windows.IpAdapterAddresses, error) {
+	const flags = windows.GAA_FLAG_SKIP_ANYCAST |
+		windows.GAA_FLAG_SKIP_MULTICAST |
+		windows.GAA_FLAG_SKIP_DNS_SERVER
+
+	var size uint32
+	var err error
+	for i := 0; i < 3; i++ {
+		var buf []byte
+		var addr *windows.IpAdapterAddresses
+		if size > 0 {
+			buf = make([]byte, size)
+			addr = (*windows.IpAdapterAddresses)(unsafe.Pointer(&buf[0]))
+		}
+		err = windows.GetAdaptersAddresses(windows.AF_UNSPEC, flags, 0, addr, &size)
+		if err == nil {
+			if addr == nil {
+				return nil, nil, nil // nessuna scheda
+			}
+			return buf, addr, nil
+		}
+		if err != windows.ERROR_BUFFER_OVERFLOW {
+			return nil, nil, err
+		}
+	}
+	return nil, nil, err
 }

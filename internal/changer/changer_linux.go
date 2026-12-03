@@ -13,6 +13,7 @@ import (
 
 	"github.com/vishvananda/netlink"
 
+	"networktoolkit/internal/lingua"
 	"networktoolkit/internal/macaddr"
 )
 
@@ -39,7 +40,7 @@ func platformSet(t Target, persistent bool, log *logbuf) error {
 	}
 	if persistent {
 		if err := persistLinux(t, macaddr.Normalize(t.MAC), log); err != nil {
-			log.add("  ATTENZIONE: cambio applicato, ma persistenza non installata: %v", err)
+			log.add(lingua.T("  ATTENZIONE: cambio applicato, ma persistenza non installata: %v", "  WARNING: change applied, but persistence not installed: %v", "  ATENCIÓN: cambio aplicado, pero la persistencia no se instaló: %v"), err)
 		}
 	}
 	return nil
@@ -60,7 +61,7 @@ func platformReset(t Target, log *logbuf) error {
 		}
 	}
 	if factory == "" {
-		log.add("  MAC di fabbrica non noto: si ripristina da solo al riavvio")
+		log.add("%s", lingua.T("  MAC di fabbrica non noto: si ripristina da solo al riavvio", "  factory MAC not known: it will be restored by itself at restart", "  dirección MAC de fábrica desconocida: se restaurará sola al reiniciar"))
 		return nil
 	}
 	mac, err := net.ParseMAC(factory)
@@ -76,23 +77,25 @@ func platformReset(t Target, log *logbuf) error {
 func setHardwareAddr(id string, mac net.HardwareAddr, log *logbuf) error {
 	link, err := netlink.LinkByName(id)
 	if err != nil {
-		return fmt.Errorf("%w: interfaccia %q non trovata (%v)", ErrNotSupported, id, err)
+		return fmt.Errorf(lingua.T("%w: interfaccia %q non trovata (%v)", "%w: interface %q not found (%v)", "%w: interfaz %q no encontrada (%v)"), ErrNotSupported, id, err)
 	}
 	wasUp := link.Attrs().Flags&net.FlagUp != 0
 	if err := netlink.LinkSetDown(link); err != nil {
-		return classifyErr(err)
+		return classify(err)
 	}
 	if err := netlink.LinkSetHardwareAddr(link, mac); err != nil {
 		// errno 95 EOPNOTSUPP → il driver rifiuta (tipico coi MAC non locali).
-		_ = netlink.LinkSetUp(link) // non lasciamola giù
-		return classifyErr(err)
+		if wasUp {
+			_ = netlink.LinkSetUp(link) // non lasciamola giù, ma una scheda spenta resta spenta
+		}
+		return classify(err)
 	}
 	if wasUp {
 		if err := netlink.LinkSetUp(link); err != nil {
-			return classifyErr(err)
+			return classify(err)
 		}
 	}
-	log.add("  netlink: MAC impostato su %s", mac)
+	log.add(lingua.T("  netlink: MAC impostato su %s", "  netlink: MAC set to %s", "  netlink: dirección MAC establecida en %s"), mac)
 	return nil
 }
 
@@ -101,28 +104,30 @@ func setHardwareAddr(id string, mac net.HardwareAddr, log *logbuf) error {
 // NM la sovrascriverebbe alla riconnessione. Senza NM si scrive un file .link.
 func persistLinux(t Target, mac string, log *logbuf) error {
 	if conn := nmConnectionFor(t.ID); conn != "" {
-		prop := "ethernet.cloned-mac-address"
-		if t.Kind == "wifi" {
-			prop = "wifi.cloned-mac-address"
-		}
-		if err := run(log, "nmcli", "connection", "modify", conn, prop, mac); err != nil {
+		prop := nmProp(t.Kind)
+		if err := run(log, "nmcli", "connection", "modify", "id", conn, prop, mac); err != nil {
 			return err
 		}
-		log.add("  NetworkManager: %s impostato su %s per la connessione %q", prop, mac, conn)
+		log.add(lingua.T("  NetworkManager: %s impostato su %s per la connessione %q", "  NetworkManager: %s set to %s for connection %q", "  NetworkManager: %s establecido en %s para la conexión %q"), prop, mac, conn)
 		return nil
 	}
 	return writeLinkDropin(t.ID, mac, log)
 }
 
+// nmProp è la proprietà NetworkManager del MAC clonato, per Wi-Fi o Ethernet.
+func nmProp(kind string) string {
+	if kind == "wifi" {
+		return "wifi.cloned-mac-address"
+	}
+	return "ethernet.cloned-mac-address"
+}
+
 func unpersistLinux(t Target, log *logbuf) {
 	if conn := nmConnectionFor(t.ID); conn != "" {
-		prop := "ethernet.cloned-mac-address"
-		if t.Kind == "wifi" {
-			prop = "wifi.cloned-mac-address"
-		}
+		prop := nmProp(t.Kind)
 		// "permanent" dice a NM di usare il MAC hardware, annullando l'override.
-		if err := run(log, "nmcli", "connection", "modify", conn, prop, "permanent"); err == nil {
-			log.add("  NetworkManager: ripristinato %s=permanent per %q", prop, conn)
+		if err := run(log, "nmcli", "connection", "modify", "id", conn, prop, "permanent"); err == nil {
+			log.add(lingua.T("  NetworkManager: ripristinato %s=permanent per %q", "  NetworkManager: restored %s=permanent for %q", "  NetworkManager: restaurado %s=permanent para %q"), prop, conn)
 		}
 	}
 	removeLinkDropin(t.ID, log)
@@ -162,7 +167,7 @@ func writeLinkDropin(id, mac string, log *logbuf) error {
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		return err
 	}
-	log.add("  systemd-networkd: scritto %s", path)
+	log.add(lingua.T("  systemd-networkd: scritto %s", "  systemd-networkd: wrote %s", "  systemd-networkd: se escribió %s"), path)
 	_ = run(log, "udevadm", "control", "--reload")
 	return nil
 }
@@ -173,9 +178,7 @@ func removeLinkDropin(id string, log *logbuf) {
 		return
 	}
 	if err := os.Remove(path); err == nil {
-		log.add("  systemd-networkd: rimosso %s", path)
+		log.add(lingua.T("  systemd-networkd: rimosso %s", "  systemd-networkd: removed %s", "  systemd-networkd: eliminado %s"), path)
 		_ = run(log, "udevadm", "control", "--reload")
 	}
 }
-
-func classifyErr(err error) error { return classify(err) }

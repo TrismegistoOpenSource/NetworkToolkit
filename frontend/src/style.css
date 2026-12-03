@@ -7,7 +7,6 @@
 :root {
     /* DARK (default) — palette RsyncGUI */
     --bg: #0e1016;
-    --bg-raise: #151823;
     --sidebar: #0b0d13;
     --surface: #151823;
     --surface-2: #1b1f2c;
@@ -45,7 +44,6 @@
 
 :root[data-theme="light"] {
     --bg: #f4f6fb;
-    --bg-raise: #ffffff;
     --sidebar: #eef1f7;
     --surface: #ffffff;
     --surface-2: #f4f6fb;
@@ -159,13 +157,20 @@ html[data-os="darwin"] .layout { padding-top: 30px; }
 
 .version-badge {
     display: block;
+    width: 100%;
     text-align: center;
     margin: 0 0 22px;
+    padding: 0;
+    background: none;
+    border: 0;
+    font: inherit;
     font-size: 0.7rem;
     letter-spacing: 0.08em;
     color: var(--text-dim);
     min-height: 1em;
+    cursor: pointer;
 }
+.version-badge:hover { color: var(--text); text-decoration: underline; }
 
 nav {
     display: flex;
@@ -197,7 +202,7 @@ nav {
 .sidebar-footer {
     margin-top: auto;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     gap: 6px;
     padding: 8px 16px 4px;
 }
@@ -213,6 +218,8 @@ nav {
     transition: all 0.18s ease;
 }
 .toggle-btn:hover { color: var(--text); background: var(--hover); }
+.theme-btn { flex: 1; min-width: 0; }
+.lang-btn { justify-content: center; min-width: 48px; padding: 10px 8px; letter-spacing: 0.06em; }
 .theme-icon { display: inline-flex; align-items: center; }
 .theme-icon svg { width: 16px; height: 16px; }
 .icon-sun, .label-light { display: none; }
@@ -615,3 +622,30 @@ body.busy .content { opacity: 0.6; pointer-events: none; }
 .console .serr { color: var(--warn); }
 .console .info { color: var(--text-dim); font-style: italic; }
 .console a { color: var(--accent-a); text-decoration: underline; cursor: pointer; }
+
+/* ---- Finestra licenze ---- */
+.modal-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+}
+.modal-overlay[hidden] { display: none; }
+.modal {
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
+    box-shadow: var(--shadow-md); padding: 22px; max-width: calc(100vw - 48px); max-height: 86vh; overflow: hidden;
+}
+.modal h2 { font-size: 1.05rem; margin: 0 0 14px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.licenze-modal { width: 640px; }
+.lic-nota { font-size: 0.78rem; color: var(--text-dim); margin: -6px 0 12px; }
+.lic-elenco { max-height: 55vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; }
+.lic-gruppo + .lic-gruppo { border-top: 1px solid var(--border); }
+.lic-testa { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 10px 12px; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.lic-testa:hover { background: var(--hover); }
+.lic-testa .freccia { width: 12px; font-size: 10px; color: var(--text-dim); }
+.lic-testa .conta { margin-left: auto; font-weight: 400; font-size: 0.75rem; color: var(--text-dim); }
+.lic-riga { display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 34px; font-size: 0.8rem; }
+.lic-riga .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lic-riga .tipo { color: var(--text-dim); font-size: 0.72rem; white-space: nowrap; }
+#lic-lettura h3 { margin: 12px 0 8px; font-size: 0.9rem; overflow-wrap: anywhere; }
+.lic-testo { max-height: 50vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 0.72rem; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); margin: 0; }

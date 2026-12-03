@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+
+	"networktoolkit/internal/lingua"
 )
 
 // darwinCounters legge `netstat -ibn`: netstat è un tool di sistema di macOS
@@ -64,5 +66,5 @@ func (c *darwinCounters) Read() (rx, tx uint64, err error) {
 		}
 		return rx, tx, nil
 	}
-	return 0, 0, fmt.Errorf("netstat -ibn: riga <Link> per %q non trovata", c.iface)
+	return 0, 0, fmt.Errorf(lingua.T("netstat -ibn: riga <Link> per %q non trovata", "netstat -ibn: <Link> line for %q not found", "netstat -ibn: no se encontró la línea <Link> de %q"), c.iface)
 }

@@ -19,6 +19,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"networktoolkit/internal/lingua"
 )
 
 // Sample è una misura di velocità per un secondo di intervallo.
@@ -26,6 +28,9 @@ type Sample struct {
 	DownMbps float64
 	UpMbps   float64
 }
+
+// maxReadFailures: letture consecutive dei contatori fallite prima di fermare il test.
+const maxReadFailures = 3
 
 // Counters legge i contatori cumulativi RX/TX di un'interfaccia, in byte
 // dall'accensione del sistema. Implementato per-OS (counters_<goos>.go).
@@ -44,15 +49,20 @@ func Run(ctx context.Context, counters Counters, out chan<- Sample) error {
 	defer traffic.Stop()
 
 	traffic.Start(ctx)
+	return misura(ctx, counters, out, 1*time.Second)
+}
 
-	ticker := time.NewTicker(1 * time.Second)
+// misura legge i contatori a ogni intervallo e scrive i campioni su out.
+func misura(ctx context.Context, counters Counters, out chan<- Sample, intervallo time.Duration) error {
+	ticker := time.NewTicker(intervallo)
 	defer ticker.Stop()
 
 	prevRx, prevTx, err := counters.Read()
 	if err != nil {
-		return fmt.Errorf("lettura contatori di rete fallita: %w", err)
+		return fmt.Errorf(lingua.T("lettura contatori di rete fallita: %w", "reading network counters failed: %w", "lectura de los contadores de red fallida: %w"), err)
 	}
 	prevAt := time.Now()
+	failures := 0
 
 	for {
 		select {
@@ -61,10 +71,16 @@ func Run(ctx context.Context, counters Counters, out chan<- Sample) error {
 		case now := <-ticker.C:
 			rx, tx, err := counters.Read()
 			if err != nil {
-				// Un fallimento isolato di lettura non deve fermare la
-				// misura: si salta il campione, si riprova al giro dopo.
+				// Un fallimento isolato di lettura non deve fermare la misura:
+				// si salta il campione e si riprova. Dopo maxReadFailures di fila
+				// (scheda sparita, Wi-Fi spento) si esce con un errore che la GUI mostra.
+				failures++
+				if failures >= maxReadFailures {
+					return fmt.Errorf(lingua.T("lettura contatori di rete fallita: %w", "reading network counters failed: %w", "lectura de los contadores de red fallida: %w"), err)
+				}
 				continue
 			}
+			failures = 0
 			elapsed := now.Sub(prevAt).Seconds()
 			sample := deltaSample(prevRx, prevTx, rx, tx, elapsed)
 			prevRx, prevTx, prevAt = rx, tx, now

@@ -19,6 +19,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"networktoolkit/internal/lingua"
 )
 
 // Nomi dei due toolkit, usati come etichetta delle righe di console.
@@ -91,7 +93,6 @@ type TailscaleState struct {
 type Tunnel struct {
 	Name    string `json:"name"`    // ciò che va dopo la @ dell'unità
 	Unit    string `json:"unit"`    // openvpn-client@<nome> oppure openvpn@<nome>
-	Config  string `json:"config"`  // file di configurazione, se noto
 	Legacy  bool   `json:"legacy"`  // unità openvpn@ con /etc/openvpn/<nome>.conf
 	Active  string `json:"active"`  // systemctl is-active
 	Enabled string `json:"enabled"` // systemctl is-enabled
@@ -153,7 +154,7 @@ type TailscaleStatus struct {
 func ParseTailscaleStatus(data []byte) (TailscaleStatus, error) {
 	var raw tsStatusJSON
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return TailscaleStatus{}, fmt.Errorf("risposta di tailscale illeggibile: %w", err)
+		return TailscaleStatus{}, fmt.Errorf(lingua.T("risposta di tailscale illeggibile: %w", "tailscale response unreadable: %w", "respuesta de tailscale ilegible: %w"), err)
 	}
 	st := TailscaleStatus{
 		Backend: raw.BackendState,

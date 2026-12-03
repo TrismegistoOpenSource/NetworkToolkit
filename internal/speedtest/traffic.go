@@ -35,6 +35,8 @@ type Traffic struct {
 	client *http.Client
 	wg     sync.WaitGroup
 	cancel context.CancelFunc
+	// dati casuali (non comprimibili, come il traffico vero), uno solo per tutti i caricamenti
+	payload []byte
 }
 
 func NewTraffic() *Traffic {
@@ -53,6 +55,8 @@ func NewTraffic() *Traffic {
 func (t *Traffic) Start(ctx context.Context) {
 	ctx, cancel := context.WithCancel(ctx)
 	t.cancel = cancel
+	t.payload = make([]byte, uploadChunk)
+	_, _ = rand.Read(t.payload)
 
 	for i := 0; i < parallelism; i++ {
 		t.wg.Add(1)
@@ -92,15 +96,18 @@ func (t *Traffic) downloadLoop(ctx context.Context) {
 		// che ci serve, il contenuto non ha alcun significato.
 		_, _ = io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			// 403, 429, 5xx o una pagina di accesso (captive portal): senza pausa
+			// sarebbe un ciclo stretto di richieste.
+			sleepOrDone(ctx, 500*time.Millisecond)
+		}
 	}
 }
 
 func (t *Traffic) uploadLoop(ctx context.Context) {
 	defer t.wg.Done()
-	payload := make([]byte, uploadChunk)
-	_, _ = rand.Read(payload) // dati casuali: non comprimibili, il traffico reale non lo è quasi mai
 	for ctx.Err() == nil {
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, uploadURL, bytes.NewReader(payload))
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, uploadURL, bytes.NewReader(t.payload))
 		if err != nil {
 			return
 		}
@@ -112,6 +119,9 @@ func (t *Traffic) uploadLoop(ctx context.Context) {
 		}
 		_, _ = io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
+		if resp.StatusCode >= 300 {
+			sleepOrDone(ctx, 500*time.Millisecond)
+		}
 	}
 }
 

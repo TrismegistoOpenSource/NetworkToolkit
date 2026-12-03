@@ -25,9 +25,21 @@ L'elevazione (`internal/elevate`) è **un prompt per switch**:
 - **Windows**: `ShellExecuteExW` con verbo `runas` (prompt UAC), aspettando la
   fine del processo elevato con `WaitForSingleObject`.
 
-La risposta passa da un **file temporaneo** (0644) invece che dallo stdout,
+La risposta passa da un **file temporaneo** (0600) invece che dallo stdout,
 perché su Windows l'elevazione via ShellExecute non cattura lo stdout: un solo
-meccanismo per tutti e tre gli OS.
+meccanismo per tutti e tre gli OS. Lo crea la GUI, vuoto e con i permessi del
+solo utente; l'helper lo riempie senza ricrearlo. Da elevato non si fida del
+percorso: non segue i collegamenti simbolici, accetta solo un file normale,
+vuoto e con un solo nome (niente hard link a file di sistema, niente FIFO).
+Prima di ogni elevazione la GUI ricontrolla l'impronta SHA-256 del file che
+parte con i privilegi (su Linux, dentro un AppImage, è il file AppImage
+stesso) e rifiuta se è cambiato dopo l'avvio. **Limite noto:** il file parte
+solo dopo la password, quindi un programma con i permessi dell'utente può
+sostituirlo mentre la richiesta è aperta; il controllo riduce il rischio, non lo
+annulla. I programmi di sistema (`osascript`, `pkexec`, `powershell.exe`) si
+lanciano con percorso fisso, e `pkexec` cerca i comandi solo nelle cartelle di
+sistema. Su Windows PowerShell carica solo i moduli di sistema.
+L'attesa massima dell'helper su Windows è di 60 s per ogni scheda, più 30 s.
 
 ## Generazione del MAC (`internal/macaddr`)
 

@@ -10,6 +10,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"networktoolkit/internal/lingua"
 )
 
 // linuxCounters legge /proc/net/dev: puro Go, nessun sottoprocesso, nessun
@@ -51,7 +53,7 @@ func (c *linuxCounters) Read() (rx, tx uint64, err error) {
 		}
 		fields := strings.Fields(line[i+1:])
 		if len(fields) < 9 {
-			return 0, 0, fmt.Errorf("/proc/net/dev: riga di %q malformata", name)
+			return 0, 0, fmt.Errorf(lingua.T("/proc/net/dev: riga di %q malformata", "/proc/net/dev: line for %q is malformed", "/proc/net/dev: la línea de %q está mal formada"), name)
 		}
 		rx, err = strconv.ParseUint(fields[0], 10, 64)
 		if err != nil {
@@ -63,5 +65,5 @@ func (c *linuxCounters) Read() (rx, tx uint64, err error) {
 		}
 		return rx, tx, nil
 	}
-	return 0, 0, fmt.Errorf("/proc/net/dev: interfaccia %q non trovata", c.iface)
+	return 0, 0, fmt.Errorf(lingua.T("/proc/net/dev: interfaccia %q non trovata", "/proc/net/dev: interface %q not found", "/proc/net/dev: interfaz %q no encontrada"), c.iface)
 }

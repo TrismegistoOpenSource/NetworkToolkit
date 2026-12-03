@@ -16,9 +16,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"sync"
 	"time"
+
+	"networktoolkit/internal/lingua"
 )
 
 // Entry è ciò che ricordiamo per una scheda.
@@ -123,18 +124,6 @@ func (s *Store) RememberOriginal(id, name, mac string) error {
 	return s.save()
 }
 
-// Forget dimentica una scheda (usato dopo un ripristino andato a buon fine, se
-// si vuole ripartire pulito). Innocuo se la scheda non c'è.
-func (s *Store) Forget(id string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.data[id]; !ok {
-		return nil
-	}
-	delete(s.data, id)
-	return s.save()
-}
-
 // save scrive la mappa in modo atomico, con backup .bak del file precedente.
 func (s *Store) save() error {
 	data, err := json.MarshalIndent(s.data, "", "  ")
@@ -163,19 +152,7 @@ func (s *Store) save() error {
 	}
 	if err := os.Rename(tmpName, s.path); err != nil {
 		os.Remove(tmpName)
-		return fmt.Errorf("salvataggio store fallito: %w", err)
+		return fmt.Errorf(lingua.T("salvataggio store fallito: %w", "saving the store failed: %w", "error al guardar el almacén: %w"), err)
 	}
 	return nil
-}
-
-// IDs elenca gli id ricordati (ordinati), utile a diagnostica e test.
-func (s *Store) IDs() []string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	ids := make([]string, 0, len(s.data))
-	for id := range s.data {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	return ids
 }

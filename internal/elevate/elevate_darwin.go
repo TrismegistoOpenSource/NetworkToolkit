@@ -7,6 +7,9 @@ package elevate
 import (
 	"os/exec"
 	"strings"
+	"time"
+
+	"networktoolkit/internal/lingua"
 )
 
 // platformElevate usa il dialog nativo di macOS via osascript. La GUI non gira
@@ -16,11 +19,11 @@ import (
 // argv) invece di essere interpolato nel sorgente AppleScript, così non serve
 // escaparlo per AppleScript; le parti con possibili spazi (percorso eseguibile
 // e file di uscita) sono quotate per la shell, il base64 non ne ha bisogno.
-func platformElevate(exe, b64, outPath string) error {
+func platformElevate(exe, b64, outPath string, _ time.Duration) error {
 	cmd := shellQuote(exe) + " " + HelperArg + " " + b64 + " " + shellQuote(outPath)
-	prompt := "NetworkToolkit deve cambiare l'indirizzo MAC e richiede privilegi di amministratore."
+	prompt := lingua.T("NetworkToolkit deve cambiare l'indirizzo MAC e richiede privilegi di amministratore.", "NetworkToolkit must change the MAC address and needs administrator privileges.", "NetworkToolkit debe cambiar la dirección MAC y necesita privilegios de administrador.")
 
-	c := exec.Command("osascript",
+	c := exec.Command("/usr/bin/osascript",
 		"-e", "on run argv",
 		"-e", "do shell script (item 1 of argv) with administrator privileges with prompt (item 2 of argv)",
 		"-e", "end run",
@@ -29,7 +32,7 @@ func platformElevate(exe, b64, outPath string) error {
 	out, err := c.CombinedOutput()
 	if err != nil {
 		s := string(out)
-		if strings.Contains(s, "User canceled") || strings.Contains(s, "-128") {
+		if strings.Contains(s, "User canceled") || strings.Contains(s, "(-128)") {
 			return ErrCanceled
 		}
 		return errWithOutput(err, s)
@@ -42,3 +45,6 @@ func shellQuote(s string) string {
 	// singoli interni come '\''.
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
+
+// Eseguibile dà il file che parte con i privilegi: qui è lo stesso eseguibile.
+func Eseguibile(exe string) string { return exe }

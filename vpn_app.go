@@ -3,10 +3,9 @@
 package main
 
 import (
-	"fmt"
-
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"networktoolkit/internal/lingua"
 	"networktoolkit/internal/vpn"
 )
 
@@ -60,7 +59,7 @@ func (a *App) PublicIP(toolkit string) vpn.ActionResult { return a.vpn.PublicIP(
 func (a *App) OpenURL(url string) error {
 	u := vpn.SafeURL(url)
 	if u == "" {
-		return fmt.Errorf("indirizzo non valido")
+		return lingua.Errore{"indirizzo non valido", "invalid address", "dirección no válida"}
 	}
 	wruntime.BrowserOpenURL(a.ctx, u)
 	return nil

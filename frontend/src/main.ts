@@ -24,9 +24,14 @@ import {
   Reset,
   StartSpeedtest,
   StopSpeedtest,
+  GetLanguage,
+  SetLanguage,
 } from '../wailsjs/go/main/App';
 import { EventsOn } from '../wailsjs/runtime';
 import { initVPN, vpnViewChanged } from './vpn';
+import { limitaRighe } from './console';
+import { t, getLang, saveLang, applyLang, LANGS, validLang, type Lang } from './i18n';
+import { initLicenze } from './licenze';
 
 // --- Tipi lato UI (specchio del JSON restituito dal Go) ---
 interface UIface {
@@ -64,18 +69,19 @@ function logLine(text: string, cls = ''): void {
   if (cls) span.className = cls;
   span.textContent = text + '\n';
   con.appendChild(span);
+  limitaRighe(con);
   con.scrollTop = con.scrollHeight;
 }
 function logFromBackend(line: string): void {
   let cls = '';
-  if (/ERRORE|FALLIT|rifiutat/i.test(line)) cls = 'err';
+  if (/ERRORE|ERROR|FALLIT|FAILED|FALL[OÓ]|rifiutat|REJECTED|RECHAZAD/i.test(line)) cls = 'err';
   else if (/\bOK\b/.test(line)) cls = 'ok';
-  else if (/ATTENZIONE|NOTA/i.test(line)) cls = 'warn';
+  else if (/ATTENZIONE|WARNING|ADVERTENCIA|NOTA|NOTE/i.test(line)) cls = 'warn';
   else cls = 'dim';
   logLine(line, cls);
 }
 function stamp(): string {
-  return new Date().toLocaleTimeString('it-IT');
+  return new Date().toLocaleTimeString(t('it-IT', 'en-GB', 'es-ES'));
 }
 
 // --- Toast ---
@@ -113,10 +119,10 @@ function renderInterfaces(): void {
 
     const changed = it.permanentMac && it.permanentMac !== it.currentMac;
     const badges =
-      (it.isActive ? '<span class="badge active">attiva</span>' : '') +
+      (it.isActive ? `<span class="badge active">${t('attiva', 'active', 'activa')}</span>` : '') +
       (it.kind === 'wifi' ? '<span class="badge wifi">Wi-Fi</span>' : '');
     const permLine = it.permanentMac
-      ? `<span class="perm"> · fabbrica ${it.permanentMac}</span>`
+      ? `<span class="perm"> · ${t('fabbrica', 'factory', 'de fábrica')} ${escapeHtml(it.permanentMac)}</span>`
       : '';
 
     li.innerHTML = `
@@ -124,8 +130,8 @@ function renderInterfaces(): void {
       ${ifaceIcon(it.kind)}
       <span class="iface-main">
         <span class="iface-name">${escapeHtml(it.displayName || it.name)} ${badges}</span>
-        <span class="iface-sub">${escapeHtml(it.name)}${it.isUp ? '' : ' · spenta'}</span>
-        <span class="iface-macs"><span class="cur ${changed ? 'changed' : ''}">${it.currentMac}</span>${permLine}</span>
+        <span class="iface-sub">${escapeHtml(it.name)}${it.isUp ? '' : t(' · spenta', ' · off', ' · apagada')}</span>
+        <span class="iface-macs"><span class="cur ${changed ? 'changed' : ''}">${escapeHtml(it.currentMac)}</span>${permLine}</span>
       </span>
       <span class="checkbox"></span>`;
 
@@ -152,9 +158,13 @@ function refreshButtons(): void {
 
   let note = '';
   if (!caps.canTemporary) {
-    note = 'Su Windows il cambio del MAC è sempre permanente (scrittura nel registro): il cambio temporaneo non esiste.';
+    note = t('Su Windows il cambio è sempre permanente (scrittura nel registro).',
+      'On Windows the change is always permanent (written to the registry).',
+      'En Windows el cambio siempre es permanente (se escribe en el registro).');
   } else {
-    note = 'Il cambio temporaneo si annulla al riavvio; quello permanente resta finché non premi Ripristina.';
+    note = t('Il cambio «fino al riavvio» si annulla da solo; quello permanente resta finché non premi Ripristina.',
+      'A change «until restart» undoes itself; a permanent one stays until you press Restore.',
+      'Un cambio «hasta reiniciar» se deshace solo; uno permanente queda hasta que pulses Restaurar.');
   }
   byId('os-note').textContent = note;
 }
@@ -171,7 +181,7 @@ async function loadInterfaces(): Promise<void> {
     ifaces = list || [];
   } catch (e) {
     ifaces = [];
-    logLine('Impossibile leggere le schede di rete: ' + String(e), 'err');
+    logLine(t('Impossibile leggere le schede di rete: ', 'Cannot read the network adapters: ', 'No se pueden leer los adaptadores de red: ') + String(e), 'err');
     return;
   }
   if (firstLoad) {
@@ -198,18 +208,20 @@ async function runOp(
 ): Promise<void> {
   if (busy || selected.size === 0) return;
   const ids = Array.from(selected);
-  const label = kind === 'reset' ? 'Ripristino' : kind === 'perm' ? 'Switch permanente' : 'Switch temporaneo';
+  const label = kind === 'reset' ? t('Ripristino', 'Restore', 'Restauración')
+    : kind === 'perm' ? t('Cambio permanente', 'Permanent change', 'Cambio permanente')
+      : t('Cambio fino al riavvio', 'Change until restart', 'Cambio hasta reiniciar');
 
   setBusy(true);
-  logLine(`— ${stamp()} · ${label} su ${ids.length} scheda/e —`, 'dim');
-  logLine('Conferma la password nella finestra di sistema…', 'dim');
+  logLine(`— ${stamp()} · ${label} · ${ids.length} ${t('schede', 'adapters', 'adaptadores')} —`, 'dim');
+  logLine(t('Conferma la password nella finestra di sistema…', 'Enter your password in the system window…', 'Escribe la contraseña en la ventana del sistema…'), 'dim');
 
   let res: OpResult;
   try {
     res = (await fn(ids)) as unknown as OpResult;
   } catch (e) {
-    logLine('Operazione fallita: ' + String(e), 'err');
-    toast('Operazione fallita', 'err');
+    logLine(t('Operazione fallita: ', 'Operation failed: ', 'La operación falló: ') + String(e), 'err');
+    toast(t('Operazione fallita', 'Operation failed', 'La operación falló'), 'err');
     setBusy(false);
     await loadInterfaces();
     return;
@@ -224,9 +236,9 @@ async function runOp(
     renderInterfaces();
   }
   if (res.ok) {
-    toast(label + ' completato', 'ok');
+    toast(label + t(' completato', ' done', ' completado'), 'ok');
   } else {
-    toast(label + ': controlla la console', 'err');
+    toast(label + t(': controlla la console', ': check the console', ': revisa la consola'), 'err');
   }
   setBusy(false);
 }
@@ -464,22 +476,27 @@ async function startSpeed(): Promise<void> {
   if (speedRunning) return;
   gaugeDown?.reset();
   gaugeUp?.reset();
-  setSpeedStatus('Avvio del motore di misura…');
+  // Lo stato «in corso» va messo PRIMA di aspettare la risposta: se il motore muore subito, gli eventi
+  // «errore» e «fermato» arrivano prima della risposta e non devono essere sovrascritti.
+  speedRunning = true;
+  setSpeedButton(t('Ferma test', 'Stop test', 'Detener prueba'));
+  setSpeedStatus(t('Avvio del test…', 'Starting the test…', 'Iniciando la prueba…'));
   try {
     await StartSpeedtest();
   } catch (e) {
-    setSpeedStatus('Avvio fallito: ' + String(e), 'error');
+    speedRunning = false;
+    setSpeedButton(t('Avvia test', 'Start test', 'Iniciar prueba'));
+    setSpeedStatus(t('Avvio fallito: ', 'Start failed: ', 'No se pudo iniciar: ') + String(e), 'error');
     return;
   }
-  speedRunning = true;
-  setSpeedButton('Ferma test');
-  setSpeedStatus('Test in corso — il primo secondo è più basso: la connessione sta accelerando.', 'running');
+  if (!speedRunning) return; // il motore si è già fermato: il motivo è già a video
+  setSpeedStatus(t('Test in corso. Il primo secondo è più basso: la connessione sta accelerando.', 'Test running. The first second is lower: the connection is speeding up.', 'Prueba en curso. El primer segundo es más bajo: la conexión está acelerando.'), 'running');
 }
 
-async function stopSpeed(message = 'Test fermato.'): Promise<void> {
+async function stopSpeed(message = t('Test fermato.', 'Test stopped.', 'Prueba detenida.')): Promise<void> {
   if (!speedRunning) return;
   speedRunning = false;
-  setSpeedButton('Avvia test');
+  setSpeedButton(t('Avvia test', 'Start test', 'Iniciar prueba'));
   try {
     await StopSpeedtest();
   } catch {
@@ -509,11 +526,11 @@ function wireSpeedtest(): void {
       gaugeUp?.setValue(Number(s?.upMbps) || 0);
     });
     EventsOn('speedtest:error', (m: any) => {
-      setSpeedStatus(String(m ?? 'errore sconosciuto'), 'error');
+      setSpeedStatus(String(m ?? t('errore sconosciuto', 'unknown error', 'error desconocido')), 'error');
     });
     EventsOn('speedtest:stopped', () => {
       speedRunning = false;
-      setSpeedButton('Avvia test');
+      setSpeedButton(t('Avvia test', 'Start test', 'Iniciar prueba'));
       gaugeDown?.setValue(0);
       gaugeUp?.setValue(0);
     });
@@ -536,7 +553,7 @@ function wireNav(): void {
       // a macinare traffico mentre guardi un altro strumento è traffico
       // nascosto, e questa app esiste per mostrare cosa passa dalla rete.
       if (target !== 'speed-view' && speedRunning) {
-        void stopSpeed('Test fermato: hai lasciato il toolkit velocità.');
+        void stopSpeed(t('Test fermato: hai lasciato la pagina Velocità.', 'Test stopped: you left the Speed page.', 'Prueba detenida: saliste de la página Velocidad.'));
       }
 
       for (const b of navBtns) b.classList.remove('active');
@@ -565,6 +582,16 @@ function wire(): void {
     try { localStorage.setItem('theme', next); } catch { /* private mode */ }
   });
 
+  // Lingua: un clic passa a quella dopo (IT → EN → ES). Si ricarica la finestra, così ogni testo si rifà nella lingua nuova.
+  byId('lang-btn').textContent = getLang().toUpperCase();
+  byId('lang-btn').addEventListener('click', async () => {
+    const next: Lang = LANGS[(LANGS.indexOf(getLang()) + 1) % LANGS.length];
+    if (speedRunning) await stopSpeed();
+    try { await SetLanguage(next); } catch { /* fuori da Wails: resta solo la scelta della finestra */ }
+    saveLang(next);
+    location.reload();
+  });
+
   byId('refresh-btn').addEventListener('click', () => { if (!busy) loadInterfaces(); });
   byId('clear-console-btn').addEventListener('click', () => { byId('console').innerHTML = ''; });
 
@@ -577,7 +604,19 @@ function wire(): void {
 }
 
 async function init(): Promise<void> {
+  // La lingua scelta sta nel file del programma (la usano anche i messaggi di Go): se la finestra ne ricorda un'altra, si allinea una volta sola.
+  try {
+    const l = validLang(await GetLanguage());
+    if (l !== getLang() && !sessionStorage.getItem('lang-sync')) {
+      sessionStorage.setItem('lang-sync', '1'); // una sola volta: niente ricarichi a catena
+      saveLang(l);
+      location.reload();
+      return;
+    }
+  } catch { /* fuori da Wails */ }
+  applyLang();
   wire();
+  initLicenze(toast);
   try {
     const v = await GetVersion();
     byId('version-badge').textContent = 'v' + v;
@@ -587,7 +626,7 @@ async function init(): Promise<void> {
   } catch { /* default già impostati */ }
   await initVPN(toast);
   await loadInterfaces();
-  logLine('Pronto. Seleziona una scheda e premi Switcha.', 'dim');
+  logLine(t('Pronto. Scegli una scheda e premi «Cambia MAC».', 'Ready. Choose an adapter and press «Change MAC».', 'Listo. Elige un adaptador y pulsa «Cambiar MAC».'), 'dim');
 }
 
 // Integrità del programma (internal/autoverifica): parte dopo il primo disegno e

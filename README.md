@@ -102,7 +102,7 @@ Le build compilate sono nella pagina
 |---|---|
 | `NetworkToolkit-AppleSilicon.zip` | macOS Apple Silicon (M1 e successivi) |
 | `NetworkToolkit-Intel.zip` | macOS Intel |
-| `NetworkToolkit-Windows.zip` | Windows x64 (cartella con l'exe e le licenze) |
+| `NetworkToolkit-Windows.zip` | Windows x64 (cartella con l'exe) |
 | `NetworkToolkit-Linux-x86_64.AppImage` | Linux x64 |
 
 ### macOS: sbloccare l'app al primo avvio

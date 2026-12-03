@@ -59,9 +59,10 @@ cp "$(go env GOROOT)/LICENSE" "$DEST/moduli-go/go/LICENSE"
 # Linux...): si prende l'unione. go list non compila nulla, quindi funziona
 # per qualunque GOOS da qualunque macchina. desktop e production sono i tag
 # che `wails build` passa sempre (senza, go list vede un altro insieme di
-# pacchetti); webkit2_41 è quello della build Linux.
+# pacchetti); webkit2_41 è quello della build Linux. -e: frontend/dist (embed
+# del main) non esiste ancora, e go list non deve fermarsi per questo.
 MODULI=$(for os in darwin linux windows; do
-  CGO_ENABLED=1 GOOS=$os GOARCH=amd64 go list -deps -tags desktop,production,webkit2_41 \
+  CGO_ENABLED=1 GOOS=$os GOARCH=amd64 go list -e -deps -tags desktop,production,webkit2_41 \
     -f '{{with .Module}}{{if not .Main}}{{with .Replace}}{{.Path}}@{{.Version}}|{{.Dir}}{{else}}{{$.Module.Path}}@{{$.Module.Version}}|{{$.Module.Dir}}{{end}}{{end}}{{end}}' .
 done | sort -u)
 

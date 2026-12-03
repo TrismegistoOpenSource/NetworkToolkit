@@ -33,7 +33,12 @@ type speedtestSession struct {
 	cmd   *exec.Cmd
 	stdin io.WriteCloser // mai scritto: serve solo a far morire il figlio col padre
 	gen   uint64         // generazione, per ignorare i campioni di una sessione sostituita
+
+	waitOnce sync.Once
 }
+
+// wait aspetta la fine del processo: un solo cmd.Wait, anche se lo chiamano insieme Stop e il lettore.
+func (s *speedtestSession) wait() { s.waitOnce.Do(func() { _ = s.cmd.Wait() }) }
 
 // StartSpeedtest lancia il motore di misura come processo figlio e comincia a
 // inoltrare i campioni al frontend. Ritorna subito: i numeri arrivano via
@@ -48,7 +53,7 @@ func (a *App) StartSpeedtest() error {
 
 	exe, err := os.Executable()
 	if err != nil {
-		return fmt.Errorf("percorso eseguibile non determinabile: %w", err)
+		return fmt.Errorf(tr("percorso eseguibile non determinabile: %w", "the program path could not be determined: %w", "no se pudo determinar la ruta del programa: %w"), err)
 	}
 
 	cmd := exec.Command(exe, SpeedtestHelperArg)
@@ -75,7 +80,7 @@ func (a *App) StartSpeedtest() error {
 	configureSpeedtestChild(cmd) // rinforzo per-OS (Pdeathsig su Linux)
 
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("avvio del motore di misura fallito: %w", err)
+		return fmt.Errorf(tr("avvio del motore di misura fallito: %w", "failed to start the speed test engine: %w", "no se pudo iniciar el motor de medición: %w"), err)
 	}
 
 	a.speedGen++
@@ -108,7 +113,7 @@ func stopSpeedtestSession(sess *speedtestSession) {
 	if sess.cmd.Process != nil {
 		_ = sess.cmd.Process.Kill()
 	}
-	_ = sess.cmd.Wait()
+	sess.wait()
 }
 
 // pumpSpeedtest legge le righe del figlio e le trasforma in eventi. Una riga
@@ -118,7 +123,9 @@ func (a *App) pumpSpeedtest(sess *speedtestSession, stdout, stderr io.ReadCloser
 	// mostrato in chiaro invece di lasciare i quadranti fermi senza spiegazione.
 	var errBuf strings.Builder
 	var errMu sync.Mutex
+	errDone := make(chan struct{})
 	go func() {
+		defer close(errDone)
 		sc := bufio.NewScanner(stderr)
 		for sc.Scan() {
 			errMu.Lock()
@@ -141,7 +148,9 @@ func (a *App) pumpSpeedtest(sess *speedtestSession, stdout, stderr io.ReadCloser
 	}
 
 	// Lo stdout si è chiuso: il processo è finito (per Stop, o perché è morto).
-	_ = sess.cmd.Wait()
+	// Prima si legge tutto lo stderr, poi Wait (che chiude le pipe): così il motivo non si perde.
+	<-errDone
+	sess.wait()
 
 	if !a.speedtestIsCurrent(sess) {
 		return // fermato da noi o rimpiazzato: nessun errore da segnalare
@@ -155,7 +164,7 @@ func (a *App) pumpSpeedtest(sess *speedtestSession, stdout, stderr io.ReadCloser
 	reason := strings.TrimSpace(errBuf.String())
 	errMu.Unlock()
 	if reason == "" {
-		reason = "il motore di misura si è chiuso inaspettatamente"
+		reason = tr("il motore di misura si è chiuso inaspettatamente", "the speed test engine stopped unexpectedly", "el motor de medición se cerró inesperadamente")
 	}
 	wruntime.EventsEmit(a.ctx, EventSpeedtestError, reason)
 	wruntime.EventsEmit(a.ctx, EventSpeedtestStopped, nil)
@@ -168,10 +177,4 @@ func (a *App) speedtestIsCurrent(sess *speedtestSession) bool {
 	a.speedMu.Lock()
 	defer a.speedMu.Unlock()
 	return a.speedSess != nil && a.speedSess.gen == sess.gen
-}
-
-// shutdownSpeedtest è chiamata alla chiusura della finestra: il processo di
-// misura non deve mai sopravvivere alla GUI.
-func (a *App) shutdownSpeedtest() {
-	a.StopSpeedtest()
 }

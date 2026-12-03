@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"networktoolkit/internal/lingua"
 	"networktoolkit/internal/macaddr"
 )
 
@@ -66,7 +67,7 @@ func List() ([]Interface, error) {
 				it.PermanentMAC = pm
 			}
 		} else {
-			it.DisplayName = "Scheda virtuale di test (" + si.Name + ")"
+			it.DisplayName = lingua.T("Scheda virtuale di test (", "Virtual test adapter (", "Adaptador virtual de prueba (") + si.Name + ")"
 		}
 
 		it.Spoofed = it.PermanentMAC != "" && macaddr.IsLocallyAdministered(it.CurrentMAC)

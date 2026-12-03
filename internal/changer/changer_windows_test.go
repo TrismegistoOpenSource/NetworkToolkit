@@ -5,6 +5,7 @@
 package changer
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -43,7 +44,7 @@ func TestPowershellSenzaFinestraFiglio(t *testing.T) {
 	probe := `Add-Type -Name W -Namespace N -MemberDefinition ` +
 		`'[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();'; ` +
 		`"console=" + [N.W]::GetConsoleWindow()`
-	out, err := powershell(probe).CombinedOutput()
+	out, err := powershell(context.Background(), probe).CombinedOutput()
 	if err != nil {
 		t.Fatalf("powershell: %v\n%s", err, out)
 	}

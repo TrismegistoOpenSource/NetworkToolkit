@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"networktoolkit/internal/lingua"
 )
 
 // Dove le distribuzioni mettono i tunnel OpenVPN gestiti da systemd.
@@ -67,10 +69,10 @@ func ScanTunnels(d ScanDirs) ScanResult {
 		case errors.Is(err, fs.ErrPermission):
 			r.Unreadable = true
 			r.Notes = append(r.Notes, fmt.Sprintf(
-				"La cartella %s non è leggibile senza privilegi: qui sotto compaiono solo i tunnel abilitati all'avvio o già noti a systemd. Per vederli tutti usa «Cerca con privilegi».", dir))
+				lingua.T("La cartella %s non è leggibile senza privilegi: qui sotto compaiono solo i tunnel abilitati all'avvio o già noti a systemd. Per vederli tutti usa «Cerca con privilegi».", "The folder %s cannot be read without privileges: below only the tunnels enabled at startup or already known to systemd appear. To see them all, use «Search with privileges».", "La carpeta %s no se puede leer sin privilegios: abajo solo aparecen los túneles activados al arrancar o ya conocidos por systemd. Para verlos todos, usa «Buscar con privilegios»."), dir))
 			return
 		case err != nil:
-			r.Notes = append(r.Notes, fmt.Sprintf("Lettura di %s fallita: %v", dir, err))
+			r.Notes = append(r.Notes, fmt.Sprintf(lingua.T("Lettura di %s fallita: %v", "Reading %s failed: %v", "No se pudo leer %s: %v"), dir, err))
 			return
 		}
 		for _, e := range entries {
@@ -84,18 +86,18 @@ func ScanTunnels(d ScanDirs) ScanResult {
 			case ".conf":
 				if !ValidTunnelName(base) {
 					r.Notes = append(r.Notes, fmt.Sprintf(
-						"%s: il nome contiene caratteri che systemd non accetta senza escaping (spazi, accenti…). Rinominalo con sole lettere, numeri, trattini e punti.",
+						lingua.T("%s: il nome contiene caratteri che systemd non accetta senza escaping (spazi, accenti…). Rinominalo con sole lettere, numeri, trattini e punti.", "%s: the name contains characters that systemd does not accept without escaping (spaces, accents…). Rename it with only letters, numbers, hyphens and dots.", "%s: el nombre contiene caracteres que systemd no acepta sin escape (espacios, acentos…). Renómbralo con solo letras, números, guiones y puntos."),
 						filepath.Join(dir, name)))
 					continue
 				}
-				add(Tunnel{Name: base, Unit: unitPrefix + base, Config: filepath.Join(dir, name), Legacy: legacy})
+				add(Tunnel{Name: base, Unit: unitPrefix + base, Legacy: legacy})
 			case ".ovpn":
 				target := base + ".conf"
 				if !ValidTunnelName(base) {
 					target = "<nome-senza-spazi>.conf"
 				}
 				r.Notes = append(r.Notes, fmt.Sprintf(
-					"%s: systemd legge solo i file .conf. Per usarlo: sudo mv %s %s",
+					lingua.T("%s: systemd legge solo i file .conf. Per usarlo: sudo mv %s %s", "%s: systemd reads only .conf files. To use it: sudo mv %s %s", "%s: systemd solo lee archivos .conf. Para usarlo: sudo mv %s %s"),
 					filepath.Join(dir, name), shellQuote(filepath.Join(dir, name)), shellQuote(filepath.Join(dir, target))))
 			}
 		}
@@ -140,7 +142,7 @@ func TunnelFromUnit(unit string) (Tunnel, bool) {
 		{"openvpn@", true, "/etc/openvpn"},
 	} {
 		if name, ok := strings.CutPrefix(u, p.prefix); ok && ValidTunnelName(name) {
-			return Tunnel{Name: name, Unit: p.prefix + name, Config: p.dir + "/" + name + ".conf", Legacy: p.legacy}, true
+			return Tunnel{Name: name, Unit: p.prefix + name, Legacy: p.legacy}, true
 		}
 	}
 	return Tunnel{}, false
@@ -173,7 +175,7 @@ func ParseRootListing(out, dir, unitPrefix string, legacy bool) []Tunnel {
 		}
 		base := strings.TrimSuffix(name, ".conf")
 		if ValidTunnelName(base) {
-			res = append(res, Tunnel{Name: base, Unit: unitPrefix + base, Config: dir + "/" + name, Legacy: legacy})
+			res = append(res, Tunnel{Name: base, Unit: unitPrefix + base, Legacy: legacy})
 		}
 	}
 	return res

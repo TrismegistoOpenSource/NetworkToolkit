@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"net"
 	"strings"
+
+	"networktoolkit/internal/lingua"
 )
 
 // GenerateLocalRandom crea un MAC casuale valido e assegnabile a una NIC:
@@ -29,7 +31,7 @@ import (
 func GenerateLocalRandom() (string, error) {
 	b := make([]byte, 6)
 	if _, err := rand.Read(b); err != nil {
-		return "", fmt.Errorf("sorgente casuale non disponibile: %w", err)
+		return "", fmt.Errorf(lingua.T("sorgente casuale non disponibile: %w", "random source not available: %w", "fuente aleatoria no disponible: %w"), err)
 	}
 	b[0] &^= 0x01 // azzera il bit multicast → unicast
 	b[0] |= 0x02  // alza il bit locally-administered
@@ -65,17 +67,17 @@ func Normalize(s string) string {
 func Parse(s string) (net.HardwareAddr, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return nil, fmt.Errorf("MAC vuoto")
+		return nil, fmt.Errorf("%s", lingua.T("MAC vuoto", "empty MAC", "dirección MAC vacía"))
 	}
 	hw, err := net.ParseMAC(s)
 	if err != nil {
-		return nil, fmt.Errorf("MAC non valido: %q", s)
+		return nil, fmt.Errorf(lingua.T("MAC non valido: %q", "invalid MAC: %q", "dirección MAC no válida: %q"), s)
 	}
 	if len(hw) != 6 {
-		return nil, fmt.Errorf("sono supportati solo MAC a 48 bit, non %d byte", len(hw))
+		return nil, fmt.Errorf(lingua.T("sono supportati solo MAC a 48 bit, non %d byte", "only 48-bit MAC addresses are supported, not %d bytes", "solo se admiten direcciones MAC de 48 bits, no de %d bytes"), len(hw))
 	}
 	if hw[0]&0x01 != 0 {
-		return nil, fmt.Errorf("MAC multicast %s non assegnabile a una scheda di rete", hw)
+		return nil, fmt.Errorf(lingua.T("MAC multicast %s non assegnabile a una scheda di rete", "multicast MAC %s cannot be assigned to a network adapter", "la dirección multicast %s no se puede asignar a un adaptador de red"), hw)
 	}
 	return hw, nil
 }

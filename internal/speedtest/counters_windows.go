@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"golang.org/x/sys/windows"
+	"networktoolkit/internal/lingua"
 )
 
 // windowsCounters legge MIB_IF_ROW2 via GetIfEntry2Ex (IP Helper API), lo
@@ -24,7 +25,7 @@ func NewOSCounters() (Counters, error) {
 	}
 	guid, err := windows.GUIDFromString(name)
 	if err != nil {
-		return nil, fmt.Errorf("GUID interfaccia %q non valido: %w", name, err)
+		return nil, fmt.Errorf(lingua.T("GUID interfaccia %q non valido: %w", "interface GUID %q is not valid: %w", "el GUID de la interfaz %q no es válido: %w"), name, err)
 	}
 	return &windowsCounters{guid: guid}, nil
 }

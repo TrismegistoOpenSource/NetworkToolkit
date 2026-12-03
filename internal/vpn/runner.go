@@ -7,9 +7,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
+
+	"networktoolkit/internal/lingua"
 )
 
 // Codici di uscita di pkexec che non vengono dal comando: la finestra di
@@ -83,24 +87,31 @@ func (r *Runner) Start(ctx context.Context, elevated bool, onLine func(stream, t
 	}
 	job := &Job{done: make(chan struct{})}
 	r.emit(StreamCmd, QuoteArgs(argv))
+	if elevated {
+		argv[0] = inCartelle("pkexec", pathRoot) // percorso fisso: non quello che l'utente ha messo nel suo PATH
+	}
 
 	finish := func(o Outcome) {
 		job.outcome = o
 		switch {
 		case o.Err != nil:
-			r.emit(StreamInfo, "non eseguito: "+o.Err.Error())
+			r.emit(StreamInfo, lingua.T("non eseguito: ", "not run: ", "no ejecutado: ")+o.Err.Error())
 		case elevated && o.Exit == pkexecDismissed:
-			r.emit(StreamInfo, "annullato: finestra della password chiusa o autorizzazione negata")
+			r.emit(StreamInfo, lingua.T("annullato: finestra della password chiusa o autorizzazione negata", "canceled: password window closed or authorization denied", "cancelado: ventana de contraseña cerrada o autorización denegada"))
 		case elevated && o.Exit == pkexecAuthFailed:
-			r.emit(StreamInfo, "autenticazione fallita")
+			r.emit(StreamInfo, lingua.T("autenticazione fallita", "authentication failed", "autenticación fallida"))
 		default:
-			r.emit(StreamInfo, fmt.Sprintf("[uscita %d]", o.Exit))
+			r.emit(StreamInfo, fmt.Sprintf(lingua.T("[uscita %d]", "[exit %d]", "[salida %d]"), o.Exit))
 		}
 		close(job.done)
 	}
 
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Stdin = nil // /dev/null: nessun comando deve aspettare la tastiera
+	if elevated {
+		// pkexec cerca il comando da eseguire come root nel PATH di chi lo lancia: si danno solo le cartelle di sistema
+		cmd.Env = append(os.Environ(), "PATH="+pathRoot)
+	}
 	configureChild(cmd)
 	// Se il comando lascia un figlio che tiene aperto l'output (o non muore
 	// quando lo si ferma), Wait non resta appeso: dopo questo tempo chiude le
@@ -137,11 +148,11 @@ func (r *Runner) Start(ctx context.Context, elevated bool, onLine func(stream, t
 		case errors.As(werr, &ee):
 			o.Exit = ee.ExitCode()
 			if ctx.Err() != nil {
-				o.Err = fmt.Errorf("interrotto alla chiusura")
+				o.Err = lingua.Errore{"interrotto alla chiusura", "stopped when closing", "detenido al cerrar"}
 			}
 		case ctx.Err() != nil:
 			o.Exit = -1
-			o.Err = fmt.Errorf("interrotto alla chiusura")
+			o.Err = lingua.Errore{"interrotto alla chiusura", "stopped when closing", "detenido al cerrar"}
 		default:
 			o.Exit = -1
 			o.Err = werr
@@ -185,7 +196,22 @@ func (w *lineWriter) flush() {
 
 func startError(prog string, err error) error {
 	if errors.Is(err, exec.ErrNotFound) {
-		return fmt.Errorf("%s non è installato", prog)
+		return fmt.Errorf(lingua.T("%s non è installato", "%s is not installed", "%s no está instalado"), prog)
 	}
 	return err
+}
+
+// pathRoot: le sole cartelle in cui pkexec deve trovare i comandi che esegue come root. Una variabile solo per le prove.
+var pathRoot = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+// inCartelle dà il percorso intero di un programma cercandolo solo nelle cartelle indicate (separate da «:»); se non c'è
+// restituisce il nome com'è.
+func inCartelle(nome, cartelle string) string {
+	for _, d := range filepath.SplitList(cartelle) {
+		p := filepath.Join(d, nome)
+		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() && st.Mode()&0o111 != 0 {
+			return p
+		}
+	}
+	return nome
 }

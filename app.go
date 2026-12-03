@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"runtime"
 	"sort"
 	"sync"
 
@@ -18,7 +19,7 @@ import (
 )
 
 // Version è la versione dell'app. Va tenuta allineata a wails.json e al tag git.
-const Version = "0.3.0"
+const Version = "0.4.0"
 
 // App è la struttura legata al frontend da Wails: ogni metodo esportato diventa
 // una funzione chiamabile dalla UI.
@@ -56,13 +57,18 @@ func NewApp() *App {
 	return a
 }
 
-func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	if exe, err := os.Executable(); err == nil {
+		elevate.Ricorda(exe) // impronta del programma, ricontrollata prima di ogni richiesta di privilegi
+	}
+}
 
 // shutdown: alla chiusura della finestra il motore di misura va spento, o
 // resterebbe a generare traffico a vuoto; e si fermano i comandi dei toolkit
 // VPN ancora in corso.
 func (a *App) shutdown(_ context.Context) {
-	a.shutdownSpeedtest()
+	a.StopSpeedtest() // il processo di misura non deve sopravvivere alla GUI
 	a.vpn.Shutdown()
 }
 
@@ -124,7 +130,7 @@ func (a *App) Reset(ids []string) OpResult {
 func (a *App) targetsFor(ids []string, macFor func(UIInterface) (string, error)) ([]changer.Target, string) {
 	current, err := a.listUI()
 	if err != nil {
-		return nil, "elenco schede fallito: " + err.Error()
+		return nil, tr("elenco schede fallito: "+err.Error(), "failed to list interfaces: "+err.Error(), "error al listar las interfaces: "+err.Error())
 	}
 	byID := indexByID(current)
 
@@ -143,7 +149,7 @@ func (a *App) targetsFor(ids []string, macFor func(UIInterface) (string, error))
 		})
 	}
 	if len(targets) == 0 {
-		return nil, "nessuna scheda valida selezionata"
+		return nil, tr("nessuna scheda valida selezionata", "no valid interface selected", "ninguna interfaz válida seleccionada")
 	}
 	return targets, ""
 }
@@ -159,7 +165,7 @@ func (a *App) switchRandom(ids []string, persistent bool) OpResult {
 
 		mac, err := macaddr.GenerateLocalRandom()
 		if err != nil {
-			return "", fmt.Errorf("generazione MAC fallita: %w", err)
+			return "", fmt.Errorf(tr("generazione MAC fallita: %w", "MAC address generation failed: %w", "error al generar la dirección MAC: %w"), err)
 		}
 		return mac, nil
 	})
@@ -173,7 +179,7 @@ func (a *App) switchRandom(ids []string, persistent bool) OpResult {
 func (a *App) apply(req changer.Request) OpResult {
 	exe, err := os.Executable()
 	if err != nil {
-		return a.opError("percorso eseguibile non determinabile: " + err.Error())
+		return a.opError(tr("percorso eseguibile non determinabile: "+err.Error(), "the program path could not be determined: "+err.Error(), "no se pudo determinar la ruta del programa: "+err.Error()))
 	}
 	resp, err := elevate.Run(exe, req)
 	if err != nil {
@@ -193,7 +199,7 @@ func (a *App) apply(req changer.Request) OpResult {
 
 func (a *App) opError(msg string) OpResult {
 	refreshed, _ := a.listUI()
-	return OpResult{OK: false, Log: []string{"ERRORE: " + msg}, Interfaces: refreshed}
+	return OpResult{OK: false, Log: []string{tr("ERRORE: "+msg, "ERROR: "+msg, "ERROR: "+msg)}, Interfaces: refreshed}
 }
 
 // listUI costruisce la lista per il frontend, fondendo il MAC permanente noto
@@ -216,10 +222,13 @@ func (a *App) listUI() ([]UIInterface, error) {
 			it.PermanentMAC = ""
 		}
 
-		out = append(out, UIInterface{
-			Interface: it,
-			CanReset:  perm != "" && !macEqual(perm, it.CurrentMAC),
-		})
+		// Su Windows il ripristino cancella il valore NetworkAddress e non ha bisogno del MAC di
+		// fabbrica: basta che il MAC in uso sia stato cambiato (amministrato localmente).
+		canReset := perm != "" && !macEqual(perm, it.CurrentMAC)
+		if runtime.GOOS == "windows" && it.Spoofed {
+			canReset = true
+		}
+		out = append(out, UIInterface{Interface: it, CanReset: canReset})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].IsActive != out[j].IsActive {

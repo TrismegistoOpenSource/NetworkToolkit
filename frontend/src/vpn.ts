@@ -21,6 +21,8 @@ import {
   OpenURL,
 } from '../wailsjs/go/main/App';
 import { EventsOn, ClipboardSetText } from '../wailsjs/runtime';
+import { limitaRighe } from './console';
+import { t } from './i18n';
 
 // --- Tipi (specchio del JSON di internal/vpn) ---
 interface UnitState { unit: string; active: string; enabled: string; }
@@ -31,7 +33,7 @@ interface TSState {
   service: UnitState; backend: string; authUrl: string;
   health: string[] | null; peers: Peer[] | null; upPending: boolean;
 }
-interface Tunnel { name: string; unit: string; config: string; legacy: boolean; active: string; enabled: string; }
+interface Tunnel { name: string; unit: string; legacy: boolean; active: string; enabled: string; }
 interface OVState {
   supported: boolean; installed: boolean; hasPkexec: boolean;
   installHint: string; message: string;
@@ -53,10 +55,10 @@ const URL_RE = /https:\/\/[^\s"'<>]+/g;
 function appendConsole(consoleId: string, l: ConsoleLine): void {
   const con = byId(consoleId);
   const row = document.createElement('span');
-  const t = document.createElement('span');
-  t.className = 't';
-  t.textContent = l.time + '  ';
-  row.appendChild(t);
+  const stamp = document.createElement('span');
+  stamp.className = 't';
+  stamp.textContent = l.time + '  ';
+  row.appendChild(stamp);
 
   const body = document.createElement('span');
   body.className = l.stream === 'err' ? 'serr' : l.stream;
@@ -71,7 +73,7 @@ function appendConsole(consoleId: string, l: ConsoleLine): void {
     body.appendChild(document.createTextNode(text.slice(last, at)));
     const a = document.createElement('a');
     a.textContent = url;
-    a.title = 'Apri nel browser';
+    a.title = t('Apri nel browser', 'Open in browser', 'Abrir en el navegador');
     a.addEventListener('click', () => { void openURL(url); });
     body.appendChild(a);
     last = at + url.length;
@@ -81,11 +83,12 @@ function appendConsole(consoleId: string, l: ConsoleLine): void {
 
   const atBottom = con.scrollHeight - con.scrollTop - con.clientHeight < 30;
   con.appendChild(row);
+  limitaRighe(con);
   if (atBottom) con.scrollTop = con.scrollHeight;
 }
 
 async function openURL(url: string): Promise<void> {
-  try { await OpenURL(url); } catch (e) { toastFn('Indirizzo non apribile: ' + String(e), 'err'); }
+  try { await OpenURL(url); } catch (e) { toastFn(t('Indirizzo non apribile: ', 'Cannot open the address: ', 'No se puede abrir la dirección: ') + String(e), 'err'); }
 }
 
 function wireConsoleButtons(): void {
@@ -94,9 +97,9 @@ function wireConsoleButtons(): void {
       const text = byId(b.dataset.copyConsole as string).textContent || '';
       try {
         await ClipboardSetText(text);
-        toastFn('Console copiata', 'ok');
+        toastFn(t('Console copiata', 'Console copied', 'Consola copiada'), 'ok');
       } catch {
-        toastFn('Copia non riuscita', 'err');
+        toastFn(t('Copia non riuscita', 'Copy failed', 'No se pudo copiar'), 'err');
       }
     });
   }
@@ -127,14 +130,29 @@ function unitLed(active: string): '' | 'active' | 'spoofed' | 'down' | 'fail' {
   }
 }
 
-const ACTIVE_IT: Record<string, string> = {
-  active: 'attivo', inactive: 'fermo', failed: 'in errore', activating: 'in avvio',
-  deactivating: 'in arresto', reloading: 'in ricarica', unknown: 'stato sconosciuto',
-};
-const ENABLED_IT: Record<string, string> = {
-  enabled: 'parte all\'avvio', disabled: 'non parte all\'avvio', static: 'statico',
-  masked: 'mascherato', 'not-found': 'non installato', unknown: '',
-};
+function activeText(a: string): string {
+  switch (a) {
+    case 'active': return t('attivo', 'running', 'activo');
+    case 'inactive': return t('fermo', 'stopped', 'detenido');
+    case 'failed': return t('in errore', 'failed', 'con error');
+    case 'activating': return t('in avvio', 'starting', 'iniciando');
+    case 'deactivating': return t('in arresto', 'stopping', 'deteniéndose');
+    case 'reloading': return t('in ricarica', 'reloading', 'recargando');
+    case 'unknown': return t('stato sconosciuto', 'unknown state', 'estado desconocido');
+    default: return a;
+  }
+}
+function enabledText(e: string): string {
+  switch (e) {
+    case 'enabled': return t('parte all\'avvio', 'starts at boot', 'se inicia con el sistema');
+    case 'disabled': return t('non parte all\'avvio', 'does not start at boot', 'no se inicia con el sistema');
+    case 'static': return t('statico', 'static', 'estático');
+    case 'masked': return t('mascherato', 'masked', 'enmascarado');
+    case 'not-found': return t('non installato', 'not installed', 'no instalado');
+    case 'unknown': return '';
+    default: return e;
+  }
+}
 
 function setSwitch(id: string, checked: boolean, enabled: boolean): void {
   const b = btn(id);
@@ -154,13 +172,13 @@ function wireNoticeCopy(prefix: string): void {
   btn(prefix + '-notice-copy').addEventListener('click', async () => {
     try {
       await ClipboardSetText(byId(prefix + '-notice-cmd').textContent || '');
-      toastFn('Comando copiato', 'ok');
-    } catch { toastFn('Copia non riuscita', 'err'); }
+      toastFn(t('Comando copiato', 'Command copied', 'Comando copiado'), 'ok');
+    } catch { toastFn(t('Copia non riuscita', 'Copy failed', 'No se pudo copiar'), 'err'); }
   });
 }
 
 function asResult(r: unknown): ActionResult {
-  return (r || { ok: false, message: 'nessuna risposta' }) as ActionResult;
+  return (r || { ok: false, message: t('nessuna risposta', 'no answer', 'sin respuesta') }) as ActionResult;
 }
 
 // ------------------------------------------------------------
@@ -169,14 +187,18 @@ function asResult(r: unknown): ActionResult {
 let ts: TSState | null = null;
 let tsBusy = false;
 
-const BACKEND_IT: Record<string, [string, '' | 'active' | 'spoofed' | 'down' | 'fail']> = {
-  Running: ['connesso', 'active'],
-  Starting: ['in connessione…', 'spoofed'],
-  NeedsLogin: ['serve il login', 'spoofed'],
-  NeedsMachineAuth: ['in attesa dell\'approvazione dell\'amministratore', 'spoofed'],
-  Stopped: ['disconnesso', 'down'],
-  NoState: ['in avvio…', 'spoofed'],
-};
+type Led = '' | 'active' | 'spoofed' | 'down' | 'fail';
+function backendState(b: string): [string, Led] {
+  switch (b) {
+    case 'Running': return [t('connesso', 'connected', 'conectado'), 'active'];
+    case 'Starting': return [t('in connessione…', 'connecting…', 'conectando…'), 'spoofed'];
+    case 'NeedsLogin': return [t('serve il login', 'login needed', 'falta iniciar sesión'), 'spoofed'];
+    case 'NeedsMachineAuth': return [t('in attesa dell\'approvazione dell\'amministratore', 'waiting for the administrator to approve', 'esperando la aprobación del administrador'), 'spoofed'];
+    case 'Stopped': return [t('disconnesso', 'disconnected', 'desconectado'), 'down'];
+    case 'NoState': return [t('in avvio…', 'starting…', 'iniciando…'), 'spoofed'];
+    default: return [b || '—', ''];
+  }
+}
 
 function renderTailscale(): void {
   const s = ts;
@@ -187,12 +209,11 @@ function renderTailscale(): void {
   // Servizio
   if (!usable) {
     setLed('ts-svc-led', '');
-    byId('ts-svc-state').textContent = s.supported ? 'non installato' : 'non supportato';
+    byId('ts-svc-state').textContent = s.supported ? t('non installato', 'not installed', 'no instalado') : t('non supportato', 'not supported', 'no compatible');
   } else {
     setLed('ts-svc-led', unitLed(s.service.active));
-    const en = ENABLED_IT[s.service.enabled] ?? s.service.enabled;
-    byId('ts-svc-state').textContent =
-      (ACTIVE_IT[s.service.active] ?? s.service.active) + (en ? ' · ' + en : '');
+    const en = enabledText(s.service.enabled);
+    byId('ts-svc-state').textContent = activeText(s.service.active) + (en ? ' · ' + en : '');
   }
   const canSvc = usable && s.hasPkexec && !tsBusy;
   btn('ts-svc-start').disabled = !canSvc || s.service.active === 'active';
@@ -202,16 +223,16 @@ function renderTailscale(): void {
 
   // Connessione
   const running = usable && s.service.active === 'active';
-  const [label, led] = BACKEND_IT[s.backend] ?? [s.backend || '—', ''];
+  const [label, led] = backendState(s.backend);
   if (!usable) {
     setLed('ts-conn-led', '');
     byId('ts-conn-state').textContent = '—';
   } else if (!running) {
     setLed('ts-conn-led', '');
-    byId('ts-conn-state').textContent = 'servizio fermo';
+    byId('ts-conn-state').textContent = t('servizio fermo', 'service stopped', 'servicio detenido');
   } else {
     setLed('ts-conn-led', led);
-    byId('ts-conn-state').textContent = label + (s.upPending ? ' · login in attesa' : '');
+    byId('ts-conn-state').textContent = label + (s.upPending ? t(' · login in attesa', ' · waiting for login', ' · esperando el inicio de sesión') : '');
   }
   btn('ts-up').disabled = !running || tsBusy || s.backend === 'Running';
   btn('ts-down').disabled = !running || tsBusy || s.backend === 'Stopped';
@@ -231,10 +252,10 @@ function renderTailscale(): void {
   const ul = byId('ts-peers');
   ul.innerHTML = '';
   const peers = running ? s.peers || [] : [];
-  ul.dataset.empty = !usable ? 'Tailscale non è installato.'
-    : !running ? 'Il servizio è fermo.'
-      : s.backend !== 'Running' ? 'Connettiti per vedere le macchine della rete.'
-        : 'Nessuna altra macchina nella rete.';
+  ul.dataset.empty = !usable ? t('Tailscale non è installato.', 'Tailscale is not installed.', 'Tailscale no está instalado.')
+    : !running ? t('Il servizio è fermo.', 'The service is stopped.', 'El servicio está detenido.')
+      : s.backend !== 'Running' ? t('Connettiti per vedere le macchine della rete.', 'Connect to see the machines in the network.', 'Conéctate para ver las máquinas de la red.')
+        : t('Nessuna altra macchina nella rete.', 'No other machine in the network.', 'No hay otras máquinas en la red.');
   for (const p of peers) {
     const li = document.createElement('li');
     li.className = 'peer';
@@ -247,7 +268,7 @@ function renderTailscale(): void {
     if (p.self) {
       const b = document.createElement('span');
       b.className = 'badge active';
-      b.textContent = 'questo computer';
+      b.textContent = t('questo computer', 'this computer', 'este equipo');
       name.appendChild(b);
     }
     const ips = document.createElement('span');
@@ -256,13 +277,13 @@ function renderTailscale(): void {
     ips.title = (p.ips || []).join('\n');
     const os = document.createElement('span');
     os.className = 'peer-os';
-    os.textContent = (p.os || '') + (p.online ? '' : ' · offline');
+    os.textContent = (p.os || '') + (p.online ? '' : t(' · offline', ' · offline', ' · sin conexión'));
     li.append(l, name, ips, os);
     ul.appendChild(li);
   }
   const online = peers.filter((p) => p.online && !p.self).length;
   const others = peers.filter((p) => !p.self).length;
-  byId('ts-peers-count').textContent = others ? `${online} in linea su ${others}` : '';
+  byId('ts-peers-count').textContent = others ? t(`${online} in linea su ${others}`, `${online} online of ${others}`, `${online} en línea de ${others}`) : '';
 }
 
 async function refreshTailscale(): Promise<void> {
@@ -270,7 +291,7 @@ async function refreshTailscale(): Promise<void> {
     ts = (await TailscaleState()) as unknown as TSState;
   } catch (e) {
     ts = null;
-    showNotice('ts', 'Stato non leggibile: ' + String(e), '');
+    showNotice('ts', t('Stato non leggibile: ', 'Cannot read the state: ', 'No se puede leer el estado: ') + String(e), '');
     return;
   }
   renderTailscale();
@@ -287,20 +308,20 @@ async function tsAction(label: string, fn: () => Promise<unknown>): Promise<void
     res = { ok: false, message: String(e), pending: false, authUrl: '', ipBefore: '', ipAfter: '' };
   }
   tsBusy = false;
-  if (res.pending) toastFn('Serve il login: apri la pagina indicata', 'ok');
-  else toastFn(label + (res.ok ? ': fatto' : ': ' + res.message), res.ok ? 'ok' : 'err');
+  if (res.pending) toastFn(t('Serve il login: apri la pagina indicata', 'Login needed: open the page shown', 'Falta iniciar sesión: abre la página indicada'), 'ok');
+  else toastFn(label + (res.ok ? t(': fatto', ': done', ': hecho') : ': ' + res.message), res.ok ? 'ok' : 'err');
   await refreshTailscale();
 }
 
 function wireTailscale(): void {
-  btn('ts-svc-start').addEventListener('click', () => tsAction('Avvio del servizio', () => TailscaleService('start')));
-  btn('ts-svc-stop').addEventListener('click', () => tsAction('Arresto del servizio', () => TailscaleService('stop')));
+  btn('ts-svc-start').addEventListener('click', () => tsAction(t('Avvio del servizio', 'Starting the service', 'Inicio del servicio'), () => TailscaleService('start')));
+  btn('ts-svc-stop').addEventListener('click', () => tsAction(t('Arresto del servizio', 'Stopping the service', 'Parada del servicio'), () => TailscaleService('stop')));
   btn('ts-svc-boot').addEventListener('click', () => {
     const on = btn('ts-svc-boot').getAttribute('aria-checked') === 'true';
-    void tsAction('Avvio automatico', () => TailscaleService(on ? 'disable' : 'enable'));
+    void tsAction(t('Avvio automatico', 'Start at boot', 'Inicio automático'), () => TailscaleService(on ? 'disable' : 'enable'));
   });
-  btn('ts-up').addEventListener('click', () => tsAction('Connessione', () => TailscaleConnection('up')));
-  btn('ts-down').addEventListener('click', () => tsAction('Disconnessione', () => TailscaleConnection('down')));
+  btn('ts-up').addEventListener('click', () => tsAction(t('Connessione', 'Connecting', 'Conexión'), () => TailscaleConnection('up')));
+  btn('ts-down').addEventListener('click', () => tsAction(t('Disconnessione', 'Disconnecting', 'Desconexión'), () => TailscaleConnection('down')));
   btn('ts-login').addEventListener('click', () => {
     const url = btn('ts-login').dataset.url;
     if (url) void openURL(url);
@@ -317,14 +338,14 @@ let ovSelected = ''; // unità scelta nel menu
 
 function currentTunnel(): Tunnel | null {
   const list = ov?.tunnels || [];
-  return list.find((t) => t.unit === ovSelected) || list[0] || null;
+  return list.find((x) => x.unit === ovSelected) || list[0] || null;
 }
 
 function renderPicker(list: Tunnel[]): void {
   const box = byId('ov-picker');
   // Il menu non si ridisegna a ogni controllo dei LED: si chiuderebbe in mano
   // all'utente. Si rifà solo se cambia l'elenco o i segni "all'avvio".
-  const key = list.map((t) => t.unit + ':' + t.enabled).join('|') + '#' + list.length;
+  const key = list.map((x) => x.unit + ':' + x.enabled).join('|') + '#' + list.length;
   if (box.dataset.key === key) {
     const sel = box.querySelector('select') as HTMLSelectElement | null;
     if (sel) sel.disabled = ovBusy;
@@ -335,9 +356,12 @@ function renderPicker(list: Tunnel[]): void {
   if (list.length === 0) {
     const p = document.createElement('p');
     p.className = 'tunnel-empty';
-    p.innerHTML = 'Nessun tunnel configurato. Per aggiungerne uno copia il file del provider in ' +
-      '<code>/etc/openvpn/client/</code> con estensione <code>.conf</code>, per esempio:<br>' +
-      '<code>sudo cp ufficio.ovpn /etc/openvpn/client/ufficio.conf</code><br>poi premi Aggiorna.';
+    p.innerHTML = t(
+      'Nessun tunnel. Copia il file del provider in <code>/etc/openvpn/client/</code> con estensione <code>.conf</code>, per esempio:<br>',
+      'No tunnel yet. Copy the provider file into <code>/etc/openvpn/client/</code> with the <code>.conf</code> extension, for example:<br>',
+      'Aún no hay túneles. Copia el archivo del proveedor en <code>/etc/openvpn/client/</code> con la extensión <code>.conf</code>, por ejemplo:<br>') +
+      '<code>sudo cp office.ovpn /etc/openvpn/client/office.conf</code><br>' +
+      t('poi premi Aggiorna.', 'then press Refresh.', 'luego pulsa Actualizar.');
     box.appendChild(p);
     return;
   }
@@ -350,11 +374,11 @@ function renderPicker(list: Tunnel[]): void {
   }
   const sel = document.createElement('select');
   sel.className = 'tunnel-select';
-  for (const t of list) {
+  for (const x of list) {
     const o = document.createElement('option');
-    o.value = t.unit;
-    o.textContent = (t.enabled === 'enabled' ? '● ' : '') + t.name +
-      (t.legacy ? ' (openvpn@)' : '') + (t.enabled === 'enabled' ? ' — all\'avvio' : '');
+    o.value = x.unit;
+    o.textContent = (x.enabled === 'enabled' ? '● ' : '') + x.name +
+      (x.legacy ? ' (openvpn@)' : '') + (x.enabled === 'enabled' ? t(' — all\'avvio', ' — at boot', ' — al iniciar') : '');
     sel.appendChild(o);
   }
   sel.value = currentTunnel()?.unit || list[0].unit;
@@ -372,24 +396,24 @@ function renderOpenVPN(): void {
   if (!list.some((t) => t.unit === ovSelected)) ovSelected = list[0]?.unit || '';
   renderPicker(list);
 
-  const t = currentTunnel();
+  const tun = currentTunnel();
   if (!usable) {
     setLed('ov-led', '');
-    byId('ov-state').textContent = s.supported ? 'OpenVPN non installato' : 'non supportato';
-  } else if (!t) {
+    byId('ov-state').textContent = s.supported ? t('OpenVPN non installato', 'OpenVPN is not installed', 'OpenVPN no está instalado') : t('non supportato', 'not supported', 'no compatible');
+  } else if (!tun) {
     setLed('ov-led', '');
-    byId('ov-state').textContent = 'nessun tunnel';
+    byId('ov-state').textContent = t('nessun tunnel', 'no tunnel', 'ningún túnel');
   } else {
-    setLed('ov-led', unitLed(t.active));
-    const en = ENABLED_IT[t.enabled] ?? t.enabled;
-    byId('ov-state').textContent = (t.active === 'active' ? 'acceso' : t.active === 'inactive' ? 'spento'
-      : ACTIVE_IT[t.active] ?? t.active) + (en ? ' · ' + en : '');
+    setLed('ov-led', unitLed(tun.active));
+    const en = enabledText(tun.enabled);
+    byId('ov-state').textContent = (tun.active === 'active' ? t('acceso', 'on', 'encendido') : tun.active === 'inactive' ? t('spento', 'off', 'apagado')
+      : activeText(tun.active)) + (en ? ' · ' + en : '');
   }
-  byId('ov-unit').textContent = t ? t.unit : 'openvpn-client@<nome>';
-  const can = usable && !!t && s.hasPkexec && !ovBusy;
-  btn('ov-start').disabled = !can || t?.active === 'active';
-  btn('ov-stop').disabled = !can || t?.active === 'inactive';
-  setSwitch('ov-boot', t?.enabled === 'enabled', can && (t?.enabled === 'enabled' || t?.enabled === 'disabled'));
+  byId('ov-unit').textContent = tun ? tun.unit : t('openvpn-client@<nome>', 'openvpn-client@<name>', 'openvpn-client@<nombre>');
+  const can = usable && !!tun && s.hasPkexec && !ovBusy;
+  btn('ov-start').disabled = !can || tun?.active === 'active';
+  btn('ov-stop').disabled = !can || tun?.active === 'inactive';
+  setSwitch('ov-boot', tun?.enabled === 'enabled', can && (tun?.enabled === 'enabled' || tun?.enabled === 'disabled'));
   btn('ov-refresh').disabled = ovBusy;
   btn('ov-ip-now').disabled = ovBusy || !s.supported;
   btn('ov-search-root').hidden = !(usable && s.unreadable && !s.searchedRoot);
@@ -409,7 +433,7 @@ async function refreshOpenVPN(): Promise<void> {
     ov = (await OpenVPNState()) as unknown as OVState;
   } catch (e) {
     ov = null;
-    showNotice('ov', 'Stato non leggibile: ' + String(e), '');
+    showNotice('ov', t('Stato non leggibile: ', 'Cannot read the state: ', 'No se puede leer el estado: ') + String(e), '');
     return;
   }
   renderOpenVPN();
@@ -428,7 +452,7 @@ async function ovAction(label: string, fn: () => Promise<unknown>): Promise<void
   ovBusy = false;
   if (res.ipBefore) byId('ov-ip-before').textContent = res.ipBefore;
   if (res.ipAfter) byId('ov-ip-after').textContent = res.ipAfter;
-  toastFn(label + (res.ok ? ': fatto' : ': ' + res.message), res.ok ? 'ok' : 'err');
+  toastFn(label + (res.ok ? t(': fatto', ': done', ': hecho') : ': ' + res.message), res.ok ? 'ok' : 'err');
   await refreshOpenVPN();
 }
 
@@ -437,26 +461,26 @@ function wireOpenVPN(): void {
   btn('ov-start').addEventListener('click', () => {
     byId('ov-ip-before').textContent = '…';
     byId('ov-ip-after').textContent = '—';
-    void ovAction('Accensione', () => OpenVPNTunnel(unit(), 'start'));
+    void ovAction(t('Accensione', 'Turning on', 'Encendido'), () => OpenVPNTunnel(unit(), 'start'));
   });
   btn('ov-stop').addEventListener('click', () => {
     byId('ov-ip-before').textContent = '…';
     byId('ov-ip-after').textContent = '—';
-    void ovAction('Spegnimento', () => OpenVPNTunnel(unit(), 'stop'));
+    void ovAction(t('Spegnimento', 'Turning off', 'Apagado'), () => OpenVPNTunnel(unit(), 'stop'));
   });
   btn('ov-boot').addEventListener('click', () => {
     const on = btn('ov-boot').getAttribute('aria-checked') === 'true';
-    void ovAction('Avvio automatico', () => OpenVPNTunnel(unit(), on ? 'disable' : 'enable'));
+    void ovAction(t('Avvio automatico', 'Start at boot', 'Inicio automático'), () => OpenVPNTunnel(unit(), on ? 'disable' : 'enable'));
   });
   btn('ov-refresh').addEventListener('click', () => { void refreshOpenVPN(); });
-  btn('ov-search-root').addEventListener('click', () => ovAction('Ricerca', () => OpenVPNSearchPrivileged()));
+  btn('ov-search-root').addEventListener('click', () => ovAction(t('Ricerca', 'Search', 'Búsqueda'), () => OpenVPNSearchPrivileged()));
   btn('ov-ip-now').addEventListener('click', async () => {
     if (ovBusy) return;
     ovBusy = true;
     renderOpenVPN();
     try {
       const r = asResult(await PublicIP('openvpn'));
-      byId('ov-ip-after').textContent = r.ok ? r.ipAfter : 'non letto';
+      byId('ov-ip-after').textContent = r.ok ? r.ipAfter : t('non letto', 'not read', 'no leído');
     } catch { /* l'errore è già in console */ }
     ovBusy = false;
     renderOpenVPN();
