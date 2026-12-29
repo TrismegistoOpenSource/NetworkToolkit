@@ -98,3 +98,37 @@ func TestCorruptFileDoesNotBlockOpen(t *testing.T) {
 		t.Fatalf("il file corrotto doveva essere conservato in .corrupt: %v", err)
 	}
 }
+
+func TestRememberRetriesAfterFailedSave(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, fileName)
+	if err := os.WriteFile(path, []byte("null"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := OpenAt(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(path+".bak", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if s.RememberOriginal("a", "test", "01") == nil {
+		t.Fatal("expected backup error")
+	}
+	if _, ok := s.Original("a"); ok {
+		t.Fatal("unsaved address retained")
+	}
+	if err := os.Remove(path + ".bak"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RememberOriginal("a", "test", "02"); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := OpenAt(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := reopened.Original("a"); got != "02" {
+		t.Fatal(got)
+	}
+}

@@ -19,7 +19,7 @@ import (
 )
 
 // Version è la versione dell'app. Va tenuta allineata a wails.json e al tag git.
-const Version = "0.4.0"
+const Version = "0.5.0"
 
 // App è la struttura legata al frontend da Wails: ogni metodo esportato diventa
 // una funzione chiamabile dalla UI.

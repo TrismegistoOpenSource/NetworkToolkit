@@ -6,23 +6,23 @@
    =========================================================== */
 :root {
     /* DARK (default) — palette RsyncGUI */
-    --bg: #0e1016;
-    --sidebar: #0b0d13;
-    --surface: #151823;
+    --bg: #111821;
+    --sidebar: #151f2c;
+    --surface: #1b2633;
     --surface-2: #1b1f2c;
     --panel: rgba(255, 255, 255, 0.045);
     --border: rgba(255, 255, 255, 0.09);
     --border-strong: rgba(255, 255, 255, 0.16);
     --hover: rgba(255, 255, 255, 0.07);
 
-    --text: #e8ecf4;
-    --text-dim: #8b93a7;
+    --text: #f2f6fc;
+    --text-dim: #a4b4c8;
     --placeholder: #6b7286;
 
-    --accent-a: #4fd1ff;
-    --accent-b: #5b6cff;
-    --accent-grad: linear-gradient(135deg, #4fd1ff, #5b6cff);
-    --accent-soft: rgba(79, 209, 255, 0.14);
+    --accent-a: #51E1D2;
+    --accent-b: #51E1D2;
+    --accent-grad: var(--accent-a);
+    --accent-soft: rgba(81, 225, 210, 0.14);
     --on-accent: #06285a;
 
     --success: #34d399;
@@ -87,7 +87,7 @@ html, body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
     font-size: 13.5px;
     -webkit-font-smoothing: antialiased;
-    user-select: none;
+
 }
 
 #drag-region {
@@ -108,8 +108,8 @@ html[data-os="darwin"] .layout { padding-top: 30px; }
     display: flex;
     height: 100vh;
     background:
-        radial-gradient(1200px 500px at 85% -10%, rgba(91, 108, 255, 0.10), transparent 60%),
-        radial-gradient(900px 400px at -10% 110%, rgba(79, 209, 255, 0.06), transparent 60%),
+        radial-gradient(1200px 500px at 85% -10%, rgba(81, 225, 210, 0.10), transparent 60%),
+        radial-gradient(900px 400px at -10% 110%, rgba(81, 225, 210, 0.06), transparent 60%),
         var(--bg);
 }
 
@@ -215,7 +215,7 @@ nav {
     color: var(--text-dim);
     font-size: 0.8rem; font-weight: 600; font-family: inherit;
     text-align: left; cursor: pointer;
-    transition: all 0.18s ease;
+    transition: background-color 0.18s ease;
 }
 .toggle-btn:hover { color: var(--text); background: var(--hover); }
 .theme-btn { flex: 1; min-width: 0; }
@@ -332,7 +332,7 @@ nav {
 .checkbox {
     width: 18px; height: 18px; flex-shrink: 0;
     border: 1.6px solid var(--border-strong); border-radius: 5px;
-    position: relative; transition: all 0.16s;
+    position: relative; transition: background-color 0.16s;
 }
 .iface.selected .checkbox { background: var(--accent-a); border-color: var(--accent-a); }
 .iface.selected .checkbox::after {
@@ -349,7 +349,7 @@ nav {
 
 .btn-primary, .btn-secondary, .btn-ghost {
     font-family: inherit; cursor: pointer; border: none;
-    transition: all 0.16s;
+    transition: background-color 0.16s;
 }
 /* Pulsanti principali come le schede di rete selezionate: fondo blu
    semitrasparente e bordo più acceso, uguali per tutti (Switcha temporaneo e
@@ -395,7 +395,7 @@ nav {
     padding: 12px 14px; margin: 0;
     height: 190px; overflow-y: auto;
     white-space: pre-wrap; word-break: break-word;
-    user-select: text;
+
 }
 .console .ok   { color: var(--success); }
 .console .err  { color: var(--danger); }
@@ -568,13 +568,13 @@ body.busy .content { opacity: 0.6; pointer-events: none; }
     display: flex; align-items: center; gap: 8px; margin-top: 10px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 6px 6px 12px;
 }
-.cmd-line code { flex: 1; font-family: var(--mono); font-size: 11.5px; user-select: text; overflow-wrap: anywhere; }
+.cmd-line code { flex: 1; font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; }
 
 .login-link { align-self: flex-start; }
 .health, .notes { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .health li, .notes li {
     font-size: 11.5px; line-height: 1.45; color: var(--warn);
-    border-left: 2px solid var(--warn); padding-left: 8px; user-select: text; overflow-wrap: anywhere;
+    border-left: 2px solid var(--warn); padding-left: 8px; overflow-wrap: anywhere;
 }
 
 /* Menu dei tunnel: appearance none e freccia disegnata, perché WebKitGTK
@@ -585,7 +585,7 @@ body.busy .content { opacity: 0.6; pointer-events: none; }
     background-color: var(--bg); color: var(--text);
     border: 1px solid var(--border-strong); border-radius: 9px;
     padding: 9px 34px 9px 12px; font-family: inherit; font-size: 0.88rem; font-weight: 600;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b93a7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a4b4c8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 10px center; background-size: 14px;
     cursor: pointer;
 }
@@ -593,11 +593,11 @@ body.busy .content { opacity: 0.6; pointer-events: none; }
 .tunnel-select option { background: var(--surface); color: var(--text); }
 .tunnel-name { font-size: 1rem; font-weight: 700; font-family: var(--mono); }
 .tunnel-empty { font-size: 12px; line-height: 1.5; color: var(--text-dim); }
-.tunnel-empty code { background: var(--hover); color: var(--text); padding: 1px 5px; border-radius: 5px; font-family: var(--mono); font-size: 10.5px; user-select: text; }
+.tunnel-empty code { background: var(--hover); color: var(--text); padding: 1px 5px; border-radius: 5px; font-family: var(--mono); font-size: 10.5px; }
 
 .ip-table { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
 .ip-table dt { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
-.ip-table dd { font-family: var(--mono); font-size: 0.95rem; color: var(--text); user-select: text; }
+.ip-table dd { font-family: var(--mono); font-size: 0.95rem; color: var(--text); }
 
 .peer-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .peer-list:empty::after {
@@ -612,7 +612,7 @@ body.busy .content { opacity: 0.6; pointer-events: none; }
 }
 .peer-name { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .peer-name .badge { margin-left: 6px; }
-.peer-ips { font-family: var(--mono); font-size: 11.5px; user-select: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.peer-ips { font-family: var(--mono); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .peer-os { font-size: 11px; color: var(--text-dim); text-align: right; }
 
 /* Console dei toolkit VPN: ora, riga di comando, stdout, stderr. */
@@ -649,3 +649,29 @@ body.busy .content { opacity: 0.6; pointer-events: none; }
 .lic-riga .tipo { color: var(--text-dim); font-size: 0.72rem; white-space: nowrap; }
 #lic-lettura h3 { margin: 12px 0 8px; font-size: 0.9rem; overflow-wrap: anywhere; }
 .lic-testo { max-height: 50vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 0.72rem; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); margin: 0; }
+
+/* Interfaccia nativa: trascinare un comando non seleziona l'etichetta. */
+body, body * { -webkit-user-select: none; user-select: none; }
+body input, body textarea, body [contenteditable="true"], body [contenteditable="true"] * {
+  -webkit-user-select: text; user-select: text;
+}
+/* Registri, errori, indirizzi e licenze si devono poter copiare. */
+body .console, body .console *, body .cmd-line code, body .cmd-line code *, body .health li, body .health li *, body .notes li, body .notes li *, body .tunnel-empty code, body .tunnel-empty code *, body .ip-table dd, body .ip-table dd *, body .peer-ips, body .peer-ips *, body .lic-testo, body .lic-testo * {
+  -webkit-user-select: text; user-select: text;
+}
+body button, body button * { -webkit-user-select: none !important; user-select: none !important; }
+img, svg, a { -webkit-user-drag: none; }
+button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--accent-a); outline-offset: 2px; }
+.brand-mark { width: 32px; height: 32px; flex: none; }
+
+:root { --sidebar: #151f2c; --surface: #1b2633; --surface-2: #223143; --border: #303e50; --shadow-md: none; --accent-soft: rgba(81,225,210,.13); }
+:root[data-theme="light"] { --accent-a: #006e67; --accent-b: #006e67; --accent-soft: #d3efed; --accent-grad: var(--accent-a); }
+.logo { display: flex; align-items: center; gap: 9px; letter-spacing: -.3px; font-size: 16px; font-weight: 700; }
+.nav-btn.active { color: var(--accent-a); background: var(--accent-soft); box-shadow: none; }
+.view { padding: 24px; transform: none; transition: none; }
+.view:not(.active) { visibility: hidden; }
+.view-header h2 { font-size: 24px; letter-spacing: -.5px; }
+.mac-grid { grid-template-columns: minmax(0,1fr) 278px; align-items: stretch; }
+.iface.selected { border-color: var(--accent-a); background: var(--accent-soft); }
+.btn-primary, .btn-primary.alt { background: var(--accent-soft); border-color: var(--accent-a); color: var(--accent-a); }
+#switch-temp-btn, .btn-primary:hover:not(:disabled) { background: var(--accent-a); color: var(--on-accent); }

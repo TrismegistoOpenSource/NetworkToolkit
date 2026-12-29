@@ -96,7 +96,9 @@ func (s *Store) load() error {
 		_ = os.Rename(s.path, s.path+".corrupt")
 		return nil
 	}
-	s.data = m
+	if m != nil {
+		s.data = m
+	}
 	return nil
 }
 
@@ -120,8 +122,17 @@ func (s *Store) RememberOriginal(id, name, mac string) error {
 	if e, ok := s.data[id]; ok && e.OriginalMAC != "" {
 		return nil
 	}
+	previous, existed := s.data[id]
 	s.data[id] = Entry{OriginalMAC: mac, Name: name, UpdatedAt: time.Now()}
-	return s.save()
+	if err := s.save(); err != nil {
+		if existed {
+			s.data[id] = previous
+		} else {
+			delete(s.data, id)
+		}
+		return err
+	}
+	return nil
 }
 
 // save scrive la mappa in modo atomico, con backup .bak del file precedente.
@@ -130,29 +141,31 @@ func (s *Store) save() error {
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(s.path); err == nil {
-		// Copia di sicurezza prima di toccare il file buono.
-		if prev, rerr := os.ReadFile(s.path); rerr == nil {
-			_ = os.WriteFile(s.path+".bak", prev, 0o600)
+	if prev, err := os.ReadFile(s.path); err == nil {
+		if err := scriviPrivato(s.path+".bak", prev); err != nil {
+			return err
 		}
-	}
-	tmp, err := os.CreateTemp(s.dir, fileName+".tmp-*")
-	if err != nil {
+	} else if !os.IsNotExist(err) {
 		return err
 	}
-	tmpName := tmp.Name()
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		os.Remove(tmpName)
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		os.Remove(tmpName)
-		return err
-	}
-	if err := os.Rename(tmpName, s.path); err != nil {
-		os.Remove(tmpName)
+	if err := scriviPrivato(s.path, data); err != nil {
 		return fmt.Errorf(lingua.T("salvataggio store fallito: %w", "saving the store failed: %w", "error al guardar el almacén: %w"), err)
 	}
 	return nil
+}
+
+func scriviPrivato(dest string, dati []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(dest), ".tmp-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if _, err := f.Write(dati); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), dest)
 }
