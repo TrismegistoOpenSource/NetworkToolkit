@@ -1,4 +1,4 @@
-# NetworkToolkit 0.5.0 — manuale in italiano
+# NetworkToolkit 0.5.1 — manuale in italiano
 
 Cassetta degli attrezzi di rete (**Go + Wails v2**), interfaccia pulita con
 **menù dei toolkit a sinistra** e **strumento a destra** (stesso layout di

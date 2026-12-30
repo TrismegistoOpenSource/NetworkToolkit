@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.1] - 2026-12-31
+
+### Fixed
+- macOS: the sidebar now reaches the top of the window, behind the window buttons, instead of starting halfway through them.
+- The version number and the integrity result line up with the app name.
+
 ## [0.5.0] - 2026-12-29
 
 ### Changed
@@ -14,4 +20,5 @@
 
 Earlier versions are on the [releases page](https://github.com/TrismegistoOpenSource/NetworkToolkit/releases).
 
+[0.5.1]: https://github.com/TrismegistoOpenSource/NetworkToolkit/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/TrismegistoOpenSource/NetworkToolkit/compare/v0.4.0...v0.5.0

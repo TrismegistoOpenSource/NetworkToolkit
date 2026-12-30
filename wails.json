@@ -12,7 +12,7 @@
   "info": {
     "companyName": "Trismegisto Open Source",
     "productName": "NetworkToolkit",
-    "productVersion": "0.5.0",
+    "productVersion": "0.5.1",
     "copyright": "© 2026 Trismegisto Open Source — MIT",
     "comments": "Cassetta degli attrezzi di rete — cambio MAC, velocità, Tailscale e OpenVPN (Linux)"
   }
